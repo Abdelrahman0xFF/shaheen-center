@@ -9,14 +9,14 @@ export function Table({
     if (children) {
         return (
             <div className="overflow-x-auto rounded-xl border border-surface-border bg-surface-card">
-                <table className="w-full border-collapse text-start text-sm">{children}</table>
+                <table className="data-table">{children}</table>
             </div>
         );
     }
 
     return (
         <div className="overflow-x-auto rounded-xl border border-surface-border bg-surface-card">
-            <table className="w-full border-collapse text-start text-sm">
+            <table className="data-table">
                 <thead className="border-b border-surface-border bg-surface-bg text-xs font-bold text-ink-600">
                     <tr>
                         {columns.map((col) => (

@@ -195,7 +195,7 @@ export async function updateStaff(actor, id, data, { ipAddress = null } = {}) {
     // never leave previously-issued access tokens valid.
     if (roleChanged || branchesChanged) updateData.tokenVersion = { increment: 1 };
 
-    const updated = await prisma.$transaction(async (tx) => {
+    const { updated, revoked } = await prisma.$transaction(async (tx) => {
         const user = await tx.user.update({ where: { id }, data: updateData });
         if (branchIds) {
             await tx.userBranch.deleteMany({ where: { userId: id } });
@@ -204,13 +204,10 @@ export async function updateStaff(actor, id, data, { ipAddress = null } = {}) {
             });
         }
         const withBranches = await tx.user.findUnique({ where: { id }, select: SAFE_SELECT });
-        return { user, withBranches };
+        const sessions =
+            roleChanged || branchesChanged ? await revokeAllSessions(id, tx) : { count: 0 };
+        return { updated: { user, withBranches }, revoked: sessions };
     });
-
-    let revoked = { count: 0 };
-    if (roleChanged || branchesChanged) {
-        revoked = await revokeAllSessions(id);
-    }
 
     const safeBefore = safeStaff(before);
     const safeAfter = safeStaff(updated.withBranches);

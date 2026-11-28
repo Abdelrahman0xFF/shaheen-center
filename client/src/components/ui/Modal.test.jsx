@@ -31,4 +31,15 @@ describe('Modal', () => {
         fireEvent.click(screen.getByRole('button', { name: 'إغلاق' }));
         expect(onClose).toHaveBeenCalled();
     });
+
+    it('closes on Escape key and backdrop click', () => {
+        const onClose = vi.fn();
+        render(<Demo open={true} onClose={onClose} />);
+
+        fireEvent.keyDown(document, { key: 'Escape' });
+        expect(onClose).toHaveBeenCalledTimes(1);
+
+        fireEvent.click(screen.getByRole('dialog'));
+        expect(onClose).toHaveBeenCalledTimes(2);
+    });
 });

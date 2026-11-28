@@ -1,3 +1,5 @@
+import { matchPath } from 'react-router-dom';
+
 export const ROLES = ['ADMIN', 'BRANCH_MANAGER', 'SECRETARY', 'INSTRUCTOR', 'STUDENT'];
 
 // Role landing pages after login / when a role has no explicit deep link.
@@ -36,12 +38,13 @@ export const ROUTE_ACCESS = [
 ];
 
 export function rolesForPath(path) {
-    const entry = ROUTE_ACCESS.find((r) => r.path === path);
+    if (!path) return null;
+    const entry = ROUTE_ACCESS.find((r) => matchPath({ path: r.path, end: true }, path));
     return entry ? entry.roles : null;
 }
 
 export function canAccessPath(role, path) {
     const roles = rolesForPath(path);
-    if (roles === null) return true;
+    if (roles === null) return false;
     return roles.includes(role);
 }

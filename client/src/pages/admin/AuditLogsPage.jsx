@@ -137,17 +137,23 @@ export function AuditLogsPage() {
                         <tbody>
                             {items.map((row) => (
                                 <tr key={row.id}>
-                                    <td>
+                                    <td className="whitespace-nowrap tabular-nums text-ink-700">
                                         {formatDateCairo(row.createdAt)}{' '}
                                         {formatTimeCairo(row.createdAt)}
                                     </td>
-                                    <td>{row.user?.name || '—'}</td>
-                                    <td dir="ltr">{row.action}</td>
-                                    <td dir="ltr">{row.entity}</td>
-                                    <td dir="ltr" className="text-xs">
+                                    <td className="font-semibold">{row.user?.name || '—'}</td>
+                                    <td dir="ltr">
+                                        <span className="inline-block rounded-md bg-surface-muted px-2 py-0.5 font-mono text-xs font-semibold text-ink-800">
+                                            {row.action}
+                                        </span>
+                                    </td>
+                                    <td dir="ltr" className="text-ink-700">
+                                        {row.entity}
+                                    </td>
+                                    <td dir="ltr" className="font-mono text-xs text-ink-600">
                                         {row.entityId || '—'}
                                     </td>
-                                    <td dir="ltr" className="text-xs">
+                                    <td dir="ltr" className="font-mono text-xs text-ink-600">
                                         {row.ipAddress || '—'}
                                     </td>
                                     <td>

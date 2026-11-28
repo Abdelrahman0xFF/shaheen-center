@@ -227,16 +227,18 @@ export function BranchesPage() {
             />
 
             <Card padding="p-4">
-                <div className="flex flex-wrap items-end gap-3">
-                    <Input
-                        label="بحث"
-                        value={search}
-                        onChange={(e) => {
-                            setSearch(e.target.value);
-                            setPage(1);
-                        }}
-                        placeholder="ابحث بالاسم أو العنوان"
-                    />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="sm:col-span-2">
+                        <Input
+                            label="بحث"
+                            value={search}
+                            onChange={(e) => {
+                                setSearch(e.target.value);
+                                setPage(1);
+                            }}
+                            placeholder="ابحث بالاسم أو العنوان"
+                        />
+                    </div>
                     <Select
                         label="الحالة"
                         value={activeFilter}
@@ -299,15 +301,17 @@ export function BranchesPage() {
                                 <tr key={b.id}>
                                     <td className="font-semibold">{b.name}</td>
                                     <td>{b.address}</td>
-                                    <td dir="ltr" className="tabular-nums">
+                                    <td dir="ltr" className="tabular-nums text-ink-700">
                                         {b.phone || '—'}
                                     </td>
-                                    <td>{b._count?.rooms ?? 0}</td>
+                                    <td>
+                                        <span className="inline-flex min-w-[2rem] items-center justify-center rounded-md bg-surface-muted px-2 py-0.5 text-xs font-bold tabular-nums text-ink-700">
+                                            {b._count?.rooms ?? 0}
+                                        </span>
+                                    </td>
                                     <td>
                                         {b.isActive ? (
-                                            <Badge variant="paid">
-                                                <CheckCircle2 className="h-3 w-3" /> نشط
-                                            </Badge>
+                                            <Badge variant="paid">نشط</Badge>
                                         ) : (
                                             <Badge variant="neutral">
                                                 <XCircle className="h-3 w-3" /> غير نشط

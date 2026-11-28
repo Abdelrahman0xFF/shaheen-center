@@ -60,8 +60,10 @@ export const refresh = asyncHandler(async (req, res) => {
             message: 'تم تحديث الجلسة',
         });
     } catch (error) {
-        // Only clear the cookie for terminal errors; never on a retryable race.
-        if (error?.code !== 'REFRESH_RACE') {
+        // Only clear the cookie for terminal auth errors (401/403), never on a
+        // retryable race or transient 5xx/database failure.
+        const isTerminalAuthError = error?.statusCode === 401 || error?.statusCode === 403;
+        if (isTerminalAuthError && error?.code !== 'REFRESH_RACE') {
             clearRefreshCookie(res);
         }
         throw error;

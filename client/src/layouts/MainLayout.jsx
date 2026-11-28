@@ -42,7 +42,7 @@ const NAV_ITEMS = [
         to: '/students',
         label: 'الطلاب والتسكين',
         icon: GraduationCap,
-        roles: ['ADMIN', 'BRANCH_MANAGER', 'SECRETARY'],
+        roles: ['ADMIN', 'BRANCH_MANAGER', 'SECRETARY', 'INSTRUCTOR'],
     },
     {
         to: '/attendance',

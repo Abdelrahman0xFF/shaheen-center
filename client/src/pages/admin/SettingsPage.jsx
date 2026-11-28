@@ -263,59 +263,89 @@ export function SettingsPage() {
             )}
 
             {tab === 'general' && settings && (
-                <Card padding="p-5">
-                    <form onSubmit={saveSettings} className="space-y-4" noValidate>
-                        <Input
-                            label="اسم السنتر"
-                            value={settings.center_name}
-                            onChange={(e) =>
-                                setSettings({ ...settings, center_name: e.target.value })
-                            }
-                        />
-                        <Input
-                            label="دقائق التأخير المسموحة"
-                            type="number"
-                            min="0"
-                            max="120"
-                            value={settings.late_threshold_minutes}
-                            onChange={(e) =>
-                                setSettings({ ...settings, late_threshold_minutes: e.target.value })
-                            }
-                        />
-                        <Input
-                            label="دقائق تنبيه الغياب"
-                            type="number"
-                            min="0"
-                            max="120"
-                            value={settings.absence_alert_minutes}
-                            onChange={(e) =>
-                                setSettings({ ...settings, absence_alert_minutes: e.target.value })
-                            }
-                        />
-                        <fieldset className="space-y-1">
+                <Card padding="p-6" className="max-w-3xl">
+                    <form onSubmit={saveSettings} className="space-y-6" noValidate>
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div className="sm:col-span-2">
+                                <Input
+                                    label="اسم السنتر"
+                                    value={settings.center_name}
+                                    onChange={(e) =>
+                                        setSettings({ ...settings, center_name: e.target.value })
+                                    }
+                                />
+                            </div>
+                            <Input
+                                label="دقائق التأخير المسموحة"
+                                type="number"
+                                min="0"
+                                max="120"
+                                value={settings.late_threshold_minutes}
+                                onChange={(e) =>
+                                    setSettings({
+                                        ...settings,
+                                        late_threshold_minutes: e.target.value,
+                                    })
+                                }
+                            />
+                            <Input
+                                label="دقائق تنبيه الغياب"
+                                type="number"
+                                min="0"
+                                max="120"
+                                value={settings.absence_alert_minutes}
+                                onChange={(e) =>
+                                    setSettings({
+                                        ...settings,
+                                        absence_alert_minutes: e.target.value,
+                                    })
+                                }
+                            />
+                        </div>
+                        <fieldset className="space-y-2">
                             <legend className="block text-sm font-semibold text-ink-700">
                                 أيام العمل
                             </legend>
-                            <div className="flex flex-wrap gap-3">
-                                {WORKING_DAYS.map(({ d, label }) => (
-                                    <label key={d} className="flex items-center gap-2 text-sm">
-                                        <input
-                                            type="checkbox"
-                                            checked={settings.working_days.includes(d)}
-                                            onChange={() => toggleDay(d)}
-                                        />{' '}
-                                        {label}
-                                    </label>
-                                ))}
+                            <div className="flex flex-wrap gap-2">
+                                {WORKING_DAYS.map(({ d, label }) => {
+                                    const checked = settings.working_days.includes(d);
+                                    return (
+                                        <label
+                                            key={d}
+                                            className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition cursor-pointer ${
+                                                checked
+                                                    ? 'border-brand-500 bg-brand-50 text-brand-700'
+                                                    : 'border-surface-border bg-surface-bg text-ink-700 hover:bg-surface-muted'
+                                            }`}
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                checked={checked}
+                                                onChange={() => toggleDay(d)}
+                                                className="accent-brand-600"
+                                            />
+                                            <span>{label}</span>
+                                        </label>
+                                    );
+                                })}
                             </div>
                         </fieldset>
-                        <div className="text-sm text-ink-600">
-                            العملة: <strong>EGP (ج.م)</strong> · التوقيت:{' '}
-                            <strong dir="ltr">Africa/Cairo</strong>
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-surface-border pt-4">
+                            <div className="flex flex-wrap items-center gap-3 text-sm text-ink-600">
+                                <span className="rounded-md bg-surface-muted px-2.5 py-1">
+                                    العملة: <strong className="text-ink-900">EGP (ج.م)</strong>
+                                </span>
+                                <span className="rounded-md bg-surface-muted px-2.5 py-1">
+                                    التوقيت:{' '}
+                                    <strong dir="ltr" className="text-ink-900">
+                                        Africa/Cairo
+                                    </strong>
+                                </span>
+                            </div>
+                            <Button type="submit" disabled={saving}>
+                                {saving ? 'جاري الحفظ...' : 'حفظ'}
+                            </Button>
                         </div>
-                        <Button type="submit" disabled={saving}>
-                            {saving ? 'جاري الحفظ...' : 'حفظ'}
-                        </Button>
                     </form>
                 </Card>
             )}

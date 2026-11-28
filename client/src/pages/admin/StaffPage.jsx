@@ -232,7 +232,7 @@ export function StaffPage() {
             />
 
             <Card padding="p-4">
-                <div className="flex flex-wrap gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <Input
                         label="بحث"
                         value={search}
@@ -324,8 +324,12 @@ export function StaffPage() {
                             {items.map((m) => (
                                 <tr key={m.id}>
                                     <td className="font-semibold">{m.name}</td>
-                                    <td>{ROLE_LABELS_AR[m.role] || m.role}</td>
-                                    <td dir="ltr" className="tabular-nums">
+                                    <td>
+                                        <Badge variant="info" showIcon={false}>
+                                            {ROLE_LABELS_AR[m.role] || m.role}
+                                        </Badge>
+                                    </td>
+                                    <td dir="ltr" className="tabular-nums text-ink-700">
                                         {m.phone}
                                     </td>
                                     <td>
@@ -333,9 +337,7 @@ export function StaffPage() {
                                     </td>
                                     <td>
                                         {m.isActive ? (
-                                            <Badge variant="paid">
-                                                <CheckCircle2 className="h-3 w-3" /> نشط
-                                            </Badge>
+                                            <Badge variant="paid">نشط</Badge>
                                         ) : (
                                             <Badge variant="neutral">
                                                 <XCircle className="h-3 w-3" /> غير نشط
@@ -525,7 +527,7 @@ export function StaffPage() {
                         <button
                             type="button"
                             aria-label={showPassword ? 'إخفاء' : 'إظهار'}
-                            className="absolute end-2 top-[2.1rem] text-ink-500"
+                            className="absolute inset-e-2 top-[2.1rem] text-ink-500"
                             onClick={() => setShowPassword((v) => !v)}
                         >
                             {showPassword ? 'إخفاء' : 'إظهار'}

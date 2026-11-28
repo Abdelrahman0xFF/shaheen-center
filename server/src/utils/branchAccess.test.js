@@ -7,6 +7,7 @@ import {
     canAccessBranch,
     getBranchScope,
     assertOwnership,
+    assertRecordAccess,
     assertStudentOwnsRecord,
     assertInstructorOwnsProfile,
 } from './branchAccess.js';
@@ -136,6 +137,21 @@ describe('branch access utilities', () => {
             expect(() => assertInstructorOwnsProfile(secretary, 'instr-9')).toThrow(
                 /لا يمكنك الوصول إلى هذا السجل/,
             );
+        });
+    });
+
+    describe('assertRecordAccess', () => {
+        it('fails closed for ownership-scoped roles when owner is missing', () => {
+            expect(() => assertRecordAccess(student, { id: 'rec-1' })).toThrow(
+                /لا يمكنك الوصول إلى هذا السجل/,
+            );
+            expect(() => assertRecordAccess(instructor, { id: 'rec-1' })).toThrow(
+                /لا يمكنك الوصول إلى هذا السجل/,
+            );
+        });
+
+        it('allows ownership-scoped roles when owner matches', () => {
+            expect(assertRecordAccess(student, { id: 'rec-1', userId: 'stud-1' })).toBe(true);
         });
     });
 });

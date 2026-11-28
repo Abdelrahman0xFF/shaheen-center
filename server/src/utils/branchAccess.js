@@ -337,7 +337,7 @@ export function assertRecordAccess(user, record, { branchId = null, ownerUserId 
 
     if (OWNERSHIP_SCOPED_ROLES.includes(user.role)) {
         const owner = ownerUserId ?? record.userId ?? record.ownerUserId ?? null;
-        if (owner && owner !== user.id) {
+        if (!owner || owner !== user.id) {
             throw new ApiError(403, 'لا يمكنك الوصول إلى هذا السجل', 'FORBIDDEN');
         }
         return true;

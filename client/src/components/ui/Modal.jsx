@@ -2,45 +2,73 @@ import { useEffect } from 'react';
 import { X } from 'lucide-react';
 
 /**
- * Shared accessible modal. Unmounts when closed and releases body scroll lock.
+ * Shared accessible modal. Unmounts when closed, releases body scroll lock,
+ * supports Escape key & backdrop click dismissal, and scrolls long bodies cleanly.
  * Rendered inside the page; notifications must live outside this component.
  */
-export function Modal({ open, onClose, title, children, maxWidth = 'max-w-lg' }) {
+export function Modal({
+    open,
+    onClose,
+    title,
+    subtitle = '',
+    children,
+    maxWidth = 'max-w-lg',
+    closeOnBackdrop = true,
+}) {
     useEffect(() => {
         if (!open) return undefined;
 
         const previousOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
 
+        function handleKeyDown(e) {
+            if (e.key === 'Escape' && onClose) {
+                onClose();
+            }
+        }
+
+        document.addEventListener('keydown', handleKeyDown);
+
         return () => {
             document.body.style.overflow = previousOverflow || '';
+            document.removeEventListener('keydown', handleKeyDown);
         };
-    }, [open]);
+    }, [open, onClose]);
 
     if (!open) return null;
 
+    function handleBackdropClick(e) {
+        if (closeOnBackdrop && e.target === e.currentTarget && onClose) {
+            onClose();
+        }
+    }
+
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/50 p-4 backdrop-blur-xs"
+            onClick={handleBackdropClick}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/55 p-4 backdrop-blur-xs transition-opacity"
             role="dialog"
             aria-modal="true"
             aria-label={title}
         >
             <div
-                className={`w-full ${maxWidth} rounded-2xl border border-surface-border bg-surface-card shadow-xl`}
+                className={`animate-modal-in flex max-h-[90vh] w-full flex-col overflow-hidden ${maxWidth} rounded-2xl border border-surface-border bg-surface-card shadow-2xl ring-1 ring-ink-900/5`}
             >
-                <div className="flex items-center justify-between border-b border-surface-border px-5 py-4">
-                    <h2 className="text-lg font-bold text-ink-900">{title}</h2>
+                <div className="flex shrink-0 items-center justify-between gap-3 border-b border-surface-border bg-surface-bg/70 px-6 py-4">
+                    <div className="min-w-0">
+                        <h2 className="truncate text-lg font-bold text-ink-900">{title}</h2>
+                        {subtitle && <p className="mt-0.5 text-xs text-ink-600">{subtitle}</p>}
+                    </div>
                     <button
                         type="button"
                         onClick={onClose}
-                        className="rounded-lg p-1.5 text-ink-600 hover:bg-surface-muted hover:text-ink-900 cursor-pointer"
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-600 transition hover:bg-surface-muted hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 cursor-pointer"
                         aria-label="إغلاق"
                     >
                         <X className="h-5 w-5" />
                     </button>
                 </div>
-                <div className="p-5">{children}</div>
+                <div className="overflow-y-auto p-6">{children}</div>
             </div>
         </div>
     );
