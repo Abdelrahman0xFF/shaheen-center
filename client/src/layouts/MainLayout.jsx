@@ -34,7 +34,7 @@ const NAV_ITEMS = [
     },
     {
         to: '/reception',
-        label: 'شاشة الاستقبال (QR)',
+        label: 'شاشة الاستقبال',
         icon: ScanLine,
         roles: ['ADMIN', 'BRANCH_MANAGER', 'SECRETARY'],
     },
@@ -88,7 +88,7 @@ const NAV_ITEMS = [
     },
     {
         to: '/messages',
-        label: 'سجل الرسائل (Zagel)',
+        label: 'سجل الرسائل',
         icon: MessageSquare,
         roles: ['ADMIN', 'BRANCH_MANAGER', 'SECRETARY'],
     },

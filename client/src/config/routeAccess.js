@@ -24,6 +24,7 @@ export const ROUTE_ACCESS = [
     { path: '/reception', roles: ['ADMIN', 'BRANCH_MANAGER', 'SECRETARY'] },
     { path: '/attendance', roles: ['ADMIN', 'BRANCH_MANAGER', 'SECRETARY', 'INSTRUCTOR'] },
     { path: '/payments', roles: ['ADMIN', 'BRANCH_MANAGER', 'SECRETARY'] },
+    { path: '/payments/paymob/callback', roles: ['ADMIN', 'BRANCH_MANAGER', 'SECRETARY'] },
     { path: '/daily-closing', roles: ['ADMIN', 'BRANCH_MANAGER', 'SECRETARY'] },
     { path: '/messages', roles: ['ADMIN', 'BRANCH_MANAGER', 'SECRETARY'] },
     { path: '/students', roles: ['ADMIN', 'BRANCH_MANAGER', 'SECRETARY', 'INSTRUCTOR'] },

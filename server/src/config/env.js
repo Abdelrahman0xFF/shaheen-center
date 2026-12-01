@@ -81,6 +81,15 @@ export const env = {
     notificationMode: process.env.NOTIFICATION_MODE || 'MOCK',
     zagelApiUrl: process.env.ZAGEL_API_URL || '',
     zagelApiKey: process.env.ZAGEL_API_KEY || '',
+
+    // Paymob online payments
+    paymobBaseUrl: process.env.PAYMOB_BASE_URL || 'https://accept.paymob.com',
+    paymobApiKey: process.env.PAYMOB_API_KEY || '',
+    paymobSecretKey: process.env.PAYMOB_SECRET_KEY || '',
+    paymobPublicKey: process.env.PAYMOB_PUBLIC_KEY || '',
+    paymobIntegrationId: process.env.PAYMOB_INTEGRATION_ID || '',
+    paymobWalletIntegrationId: process.env.PAYMOB_WALLET_INTEGRATION_ID || '',
+    paymobHmacSecret: process.env.PAYMOB_HMAC_SECRET || '',
 };
 
 const KNOWN_WEAK_SECRETS = new Set([
@@ -313,6 +322,11 @@ export function validateEnv() {
     }
     if (env.zagelApiUrl && !String(env.zagelApiUrl).startsWith('https://')) {
         errors.push('ZAGEL_API_URL must use HTTPS when set.');
+    }
+
+    // Paymob
+    if (env.paymobBaseUrl && !String(env.paymobBaseUrl).startsWith('https://')) {
+        errors.push('PAYMOB_BASE_URL must use HTTPS when set.');
     }
 
     for (const warning of warnings) console.warn(`[env] ${warning}`);

@@ -1,5 +1,9 @@
 import { prisma } from '../config/prisma.js';
 import { env } from '../config/env.js';
+import { ApiError } from '../middlewares/errorHandler.js';
+import { logAudit } from '../utils/auditLogger.js';
+import { getBranchScope } from '../utils/branchAccess.js';
+import { buildPaginationMeta, parsePagination } from '../utils/response.js';
 
 /**
  * Renders {{variable}} placeholders in an Arabic message template (FR-NTF-11).
@@ -15,9 +19,6 @@ export function renderTemplate(body, vars = {}) {
  *
  * Shared cross-member contract consumed by Member 2 (session changes), Member 4 (arrival/absence),
  * and Member 5 (payment receipts).
- *
- * MVP Note: No BullMQ/Redis yet. Writes a persistent Notification row with idempotencyKey protection.
- * Swapping to BullMQ + Zagel post-MVP only requires updating this single function.
  */
 export async function enqueueNotification({
     studentId,
@@ -56,10 +57,81 @@ export async function enqueueNotification({
             },
         });
     } catch (err) {
-        // Idempotency guarantee: duplicate event key is safely ignored (FR-NTF-13, AC-05)
         if (err?.code === 'P2002') {
             return prisma.notification.findUnique({ where: { idempotencyKey } });
         }
         throw err;
     }
+}
+
+export async function listNotifications(user, query = {}) {
+    const { page, limit, skip } = parsePagination(query);
+    const scope = getBranchScope(user);
+    const where = {};
+
+    if (scope !== null) {
+        where.student = { branchId: { in: scope } };
+    }
+    if (query.studentId) where.studentId = query.studentId;
+    if (query.type) where.type = query.type;
+    if (query.status) where.status = query.status;
+
+    const search = String(query.search || '').trim();
+    if (search) {
+        where.OR = [
+            { recipientPhone: { contains: search } },
+            { messageBody: { contains: search, mode: 'insensitive' } },
+            { student: { name: { contains: search, mode: 'insensitive' } } },
+        ];
+    }
+
+    const [total, items] = await Promise.all([
+        prisma.notification.count({ where }),
+        prisma.notification.findMany({
+            where,
+            orderBy: { createdAt: 'desc' },
+            skip,
+            take: limit,
+            include: {
+                student: { select: { id: true, name: true, branchId: true } },
+            },
+        }),
+    ]);
+
+    return { items, meta: buildPaginationMeta(page, limit, total) };
+}
+
+export async function listTemplates() {
+    return prisma.messageTemplate.findMany({
+        orderBy: { code: 'asc' },
+    });
+}
+
+export async function updateTemplate(actor, id, data, { ipAddress = null } = {}) {
+    const before = await prisma.messageTemplate.findUnique({ where: { id } });
+    if (!before) {
+        throw new ApiError(404, 'القالب غير موجود', 'RECORD_NOT_FOUND');
+    }
+
+    const updateData = {};
+    if (data.title !== undefined) updateData.title = String(data.title).trim();
+    if (data.body !== undefined) updateData.body = String(data.body).trim();
+    if (data.isActive !== undefined) updateData.isActive = Boolean(data.isActive);
+
+    const updated = await prisma.messageTemplate.update({
+        where: { id },
+        data: updateData,
+    });
+
+    await logAudit({
+        userId: actor.id,
+        action: 'MESSAGE_TEMPLATE_UPDATED',
+        entity: 'MessageTemplate',
+        entityId: id,
+        before,
+        after: updated,
+        ipAddress,
+    });
+
+    return updated;
 }

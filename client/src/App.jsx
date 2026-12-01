@@ -27,6 +27,7 @@ import { AttendanceSheetsPage } from './pages/attendance/AttendanceSheetsPage';
 // Member 5 (3ATEF)
 import { DashboardPage } from './pages/finance/DashboardPage';
 import { PaymentsPage } from './pages/finance/PaymentsPage';
+import { PaymobCallbackPage } from './pages/finance/PaymobCallbackPage';
 import { DailyClosingPage } from './pages/finance/DailyClosingPage';
 import { MessagesPage } from './pages/finance/MessagesPage';
 
@@ -56,6 +57,7 @@ export default function App() {
                     </Route>
                     <Route element={<RoleProtectedRoute allowedRoles={RECEPTION} />}>
                         <Route path="/payments" element={<PaymentsPage />} />
+                        <Route path="/payments/paymob/callback" element={<PaymobCallbackPage />} />
                         <Route path="/daily-closing" element={<DailyClosingPage />} />
                         <Route path="/messages" element={<MessagesPage />} />
                     </Route>

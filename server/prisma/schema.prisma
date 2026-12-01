@@ -57,11 +57,14 @@ enum PaymentMethod {
   VODAFONE_CASH
   INSTAPAY
   CARD
+  PAYMOB
   OTHER
 }
 
 enum PaymentStatus {
+  PENDING
   COMPLETED
+  FAILED
   VOIDED
 }
 
@@ -457,8 +460,11 @@ model Payment {
   sessionsCount Int?
   notes         String?
   paidAt        DateTime      @default(now())
-  createdById   String
-  cashClosingId String?
+  createdById          String
+  cashClosingId        String?
+  /// Online payment gateway references (Paymob)
+  gatewayOrderId       String?       @unique
+  gatewayTransactionId String?       @unique
   /// Never hard-delete payments (FR-PAY-08, NFR-DAT-01)
   voidedAt      DateTime?
   voidReason    String?

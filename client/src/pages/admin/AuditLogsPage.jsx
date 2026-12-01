@@ -42,10 +42,7 @@ export function AuditLogsPage() {
 
     return (
         <div className="space-y-4">
-            <PageHeader
-                title="سجل المراقبة"
-                subtitle="سجل غير قابل للتعديل للعمليات الحساسة (Admin)"
-            />
+            <PageHeader title="سجل المراقبة" subtitle="سجل غير قابل للتعديل للعمليات الحساسة" />
 
             <Card padding="p-4">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
