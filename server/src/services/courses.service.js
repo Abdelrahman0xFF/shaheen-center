@@ -13,6 +13,7 @@ export async function listCourses(query = {}) {
         where.OR = [
             { subject: { contains: search, mode: 'insensitive' } },
             { academicYear: { contains: search, mode: 'insensitive' } },
+            { id: { contains: search, mode: 'insensitive' } },
         ];
     }
 

@@ -52,4 +52,47 @@ describe('QuickPaymentModal', () => {
         });
         expect(onSuccess).toHaveBeenCalled();
     });
+
+    it('searches and selects a student and course before submitting', async () => {
+        mocks.listStudentsLookup.mockResolvedValue({
+            data: [{ id: 'stu-9', name: 'سارة علي', phone: '01012345678' }],
+        });
+        mocks.listCoursesLookup.mockResolvedValue({
+            data: [{ id: 'crs-9', subject: 'فيزياء', fee: '350.00' }],
+        });
+        mocks.createPayment.mockResolvedValue({
+            data: {
+                id: 'p2',
+                receiptNo: 'RCP-20261201-999',
+                amount: '350.00',
+                paidAt: '2026-12-01T12:00:00Z',
+                student: { name: 'سارة علي' },
+                course: { subject: 'فيزياء' },
+            },
+        });
+
+        render(<QuickPaymentModal open={true} onClose={() => {}} />);
+
+        fireEvent.change(screen.getByLabelText('بحث عن الطالب'), { target: { value: 'سارة' } });
+        fireEvent.change(screen.getByLabelText('بحث عن الكورس'), { target: { value: 'فيزياء' } });
+
+        await waitFor(() => {
+            expect(screen.getByText('سارة علي')).toBeInTheDocument();
+            expect(screen.getByText('فيزياء')).toBeInTheDocument();
+        });
+
+        fireEvent.click(screen.getByText('سارة علي'));
+        fireEvent.click(screen.getByText('فيزياء'));
+        fireEvent.click(screen.getByRole('button', { name: 'حفظ وإصدار الإيصال' }));
+
+        await waitFor(() => {
+            expect(mocks.createPayment).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    studentId: 'stu-9',
+                    courseId: 'crs-9',
+                    amount: 350,
+                }),
+            );
+        });
+    });
 });

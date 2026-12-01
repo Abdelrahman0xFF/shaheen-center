@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Printer } from 'lucide-react';
+import { Printer, Search, X } from 'lucide-react';
 import { createPayment, listCoursesLookup, listStudentsLookup } from '../api/finance';
 import { useSafeSubmit } from '../hooks/useSafeSubmit';
 import { formatDateCairo, formatEgp } from '../utils/formatters';
@@ -36,8 +36,15 @@ export function QuickPaymentModal({
         sessionsCount: '',
         notes: '',
     });
+
+    const [studentSearch, setStudentSearch] = useState('');
     const [students, setStudents] = useState([]);
+    const [selectedStudent, setSelectedStudent] = useState(null);
+
+    const [courseSearch, setCourseSearch] = useState('');
     const [courses, setCourses] = useState([]);
+    const [selectedCourse, setSelectedCourse] = useState(null);
+
     const [formError, setFormError] = useState('');
     const [receipt, setReceipt] = useState(null);
     const { submitting, submit: submitPayment } = useSafeSubmit();
@@ -54,28 +61,84 @@ export function QuickPaymentModal({
             sessionsCount: '',
             notes: '',
         });
+        setStudentSearch('');
+        setSelectedStudent(null);
+        setCourseSearch('');
+        setSelectedCourse(null);
         setFormError('');
         setReceipt(null);
-
-        if (!studentId) {
-            listStudentsLookup({ limit: 50 })
-                .then((res) => setStudents(res.data || []))
-                .catch(() => setStudents([]));
-        }
-        if (!courseId) {
-            listCoursesLookup({ limit: 50 })
-                .then((res) => setCourses(res.data || []))
-                .catch(() => setCourses([]));
-        }
     }, [open, studentId, courseId, defaultAmount]);
 
-    function handleCourseChange(nextCourseId) {
-        const matched = courses.find((c) => c.id === nextCourseId);
+    useEffect(() => {
+        if (!open || studentId || selectedStudent) return undefined;
+        const q = studentSearch.trim();
+        if (!q) {
+            setStudents([]);
+            return undefined;
+        }
+        let cancelled = false;
+        const timer = setTimeout(() => {
+            listStudentsLookup({ search: q, limit: 8 })
+                .then((res) => {
+                    if (!cancelled) setStudents(res.data || []);
+                })
+                .catch(() => {
+                    if (!cancelled) setStudents([]);
+                });
+        }, 200);
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+        };
+    }, [open, studentId, selectedStudent, studentSearch]);
+
+    useEffect(() => {
+        if (!open || courseId || selectedCourse) return undefined;
+        const q = courseSearch.trim();
+        if (!q) {
+            setCourses([]);
+            return undefined;
+        }
+        let cancelled = false;
+        const timer = setTimeout(() => {
+            listCoursesLookup({ search: q, limit: 8 })
+                .then((res) => {
+                    if (!cancelled) setCourses(res.data || []);
+                })
+                .catch(() => {
+                    if (!cancelled) setCourses([]);
+                });
+        }, 200);
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+        };
+    }, [open, courseId, selectedCourse, courseSearch]);
+
+    function handleSelectStudent(student) {
+        setSelectedStudent(student);
+        setForm((prev) => ({ ...prev, studentId: student.id }));
+    }
+
+    function handleClearStudent() {
+        setSelectedStudent(null);
+        setStudentSearch('');
+        setForm((prev) => ({ ...prev, studentId: '' }));
+    }
+
+    function handleSelectCourse(course) {
+        setSelectedCourse(course);
         setForm((prev) => ({
             ...prev,
-            courseId: nextCourseId,
-            amount: prev.amount || (matched?.fee ? String(matched.fee) : ''),
+            courseId: course.id,
+            amount: prev.amount || (course.fee ? String(course.fee) : ''),
         }));
+    }
+
+    function handleClearCourse() {
+        setSelectedCourse(null);
+        setCourseSearch('');
+        setForm((prev) => ({ ...prev, courseId: '' }));
     }
 
     async function handleSubmit(e) {
@@ -168,50 +231,140 @@ export function QuickPaymentModal({
                 </div>
             ) : (
                 <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+                    {!studentId && (
+                        <div className="space-y-1.5">
+                            <label className="block text-sm font-semibold text-ink-700">
+                                الطالب
+                            </label>
+                            {selectedStudent ? (
+                                <div className="flex items-center justify-between rounded-lg border border-brand-500 bg-brand-50 px-3.5 py-2.5 text-sm">
+                                    <div>
+                                        <span className="font-bold text-brand-800">
+                                            {selectedStudent.name}
+                                        </span>
+                                        <span className="ms-2 text-xs text-ink-600 tabular-nums">
+                                            {selectedStudent.phone}
+                                        </span>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={handleClearStudent}
+                                        aria-label="تغيير الطالب"
+                                        className="rounded-md p-1 text-ink-600 hover:bg-surface-card hover:text-ink-900 cursor-pointer"
+                                    >
+                                        <X className="h-4 w-4" />
+                                    </button>
+                                </div>
+                            ) : (
+                                <div className="relative">
+                                    <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+                                    <input
+                                        type="text"
+                                        value={studentSearch}
+                                        onChange={(e) => setStudentSearch(e.target.value)}
+                                        placeholder="ابحث بالاسم أو رقم الموبايل أو الكود..."
+                                        aria-label="بحث عن الطالب"
+                                        className="w-full min-h-[44px] rounded-lg border border-surface-border bg-surface-card ps-10 pe-3.5 py-2 text-sm text-ink-900 placeholder:text-ink-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                                    />
+                                    {studentSearch.trim() !== '' && (
+                                        <div className="absolute z-20 mt-1 max-h-44 w-full overflow-y-auto rounded-lg border border-surface-border bg-surface-card shadow-lg divide-y divide-surface-border">
+                                            {students.length === 0 ? (
+                                                <p className="px-3 py-2 text-xs text-ink-600">
+                                                    لا يوجد طلاب مطابقون للبحث
+                                                </p>
+                                            ) : (
+                                                students.map((s) => (
+                                                    <button
+                                                        key={s.id}
+                                                        type="button"
+                                                        onClick={() => handleSelectStudent(s)}
+                                                        className="flex w-full items-center justify-between px-3 py-2 text-start text-sm hover:bg-brand-50 transition cursor-pointer"
+                                                    >
+                                                        <span className="font-semibold text-ink-900">
+                                                            {s.name}
+                                                        </span>
+                                                        <span
+                                                            className="text-xs text-ink-600 tabular-nums"
+                                                            dir="ltr"
+                                                        >
+                                                            {s.phone}
+                                                        </span>
+                                                    </button>
+                                                ))
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {!courseId && (
+                        <div className="space-y-1.5">
+                            <label className="block text-sm font-semibold text-ink-700">
+                                الكورس
+                            </label>
+                            {selectedCourse ? (
+                                <div className="flex items-center justify-between rounded-lg border border-brand-500 bg-brand-50 px-3.5 py-2.5 text-sm">
+                                    <div>
+                                        <span className="font-bold text-brand-800">
+                                            {selectedCourse.subject}
+                                        </span>
+                                        <span className="ms-2 text-xs font-semibold text-ink-700 tabular-nums">
+                                            {formatEgp(selectedCourse.fee)}
+                                        </span>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={handleClearCourse}
+                                        aria-label="تغيير الكورس"
+                                        className="rounded-md p-1 text-ink-600 hover:bg-surface-card hover:text-ink-900 cursor-pointer"
+                                    >
+                                        <X className="h-4 w-4" />
+                                    </button>
+                                </div>
+                            ) : (
+                                <div className="relative">
+                                    <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+                                    <input
+                                        type="text"
+                                        value={courseSearch}
+                                        onChange={(e) => setCourseSearch(e.target.value)}
+                                        placeholder="ابحث باسم الكورس أو الكود..."
+                                        aria-label="بحث عن الكورس"
+                                        className="w-full min-h-[44px] rounded-lg border border-surface-border bg-surface-card ps-10 pe-3.5 py-2 text-sm text-ink-900 placeholder:text-ink-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                                    />
+                                    {courseSearch.trim() !== '' && (
+                                        <div className="absolute z-20 mt-1 max-h-44 w-full overflow-y-auto rounded-lg border border-surface-border bg-surface-card shadow-lg divide-y divide-surface-border">
+                                            {courses.length === 0 ? (
+                                                <p className="px-3 py-2 text-xs text-ink-600">
+                                                    لا توجد كورسات مطابقة للبحث
+                                                </p>
+                                            ) : (
+                                                courses.map((c) => (
+                                                    <button
+                                                        key={c.id}
+                                                        type="button"
+                                                        onClick={() => handleSelectCourse(c)}
+                                                        className="flex w-full items-center justify-between px-3 py-2 text-start text-sm hover:bg-brand-50 transition cursor-pointer"
+                                                    >
+                                                        <span className="font-semibold text-ink-900">
+                                                            {c.subject}
+                                                        </span>
+                                                        <span className="text-xs font-bold text-brand-700 tabular-nums">
+                                                            {formatEgp(c.fee)}
+                                                        </span>
+                                                    </button>
+                                                ))
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    )}
+
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        {!studentId &&
-                            (students.length > 0 ? (
-                                <Select
-                                    label="الطالب"
-                                    value={form.studentId}
-                                    onChange={(e) =>
-                                        setForm({ ...form, studentId: e.target.value })
-                                    }
-                                    placeholder="اختر الطالب"
-                                    options={students.map((s) => ({ value: s.id, label: s.name }))}
-                                />
-                            ) : (
-                                <Input
-                                    label="معرف الطالب"
-                                    value={form.studentId}
-                                    onChange={(e) =>
-                                        setForm({ ...form, studentId: e.target.value })
-                                    }
-                                    dir="ltr"
-                                />
-                            ))}
-
-                        {!courseId &&
-                            (courses.length > 0 ? (
-                                <Select
-                                    label="الكورس"
-                                    value={form.courseId}
-                                    onChange={(e) => handleCourseChange(e.target.value)}
-                                    placeholder="اختر الكورس"
-                                    options={courses.map((c) => ({
-                                        value: c.id,
-                                        label: `${c.subject} (${formatEgp(c.fee)})`,
-                                    }))}
-                                />
-                            ) : (
-                                <Input
-                                    label="معرف الكورس"
-                                    value={form.courseId}
-                                    onChange={(e) => setForm({ ...form, courseId: e.target.value })}
-                                    dir="ltr"
-                                />
-                            ))}
-
                         <Input
                             label="المبلغ (ج.م)"
                             type="number"

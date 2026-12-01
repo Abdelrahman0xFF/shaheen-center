@@ -16,6 +16,8 @@ export async function listStudents(user, query = {}) {
             { name: { contains: search, mode: 'insensitive' } },
             { phone: { contains: search } },
             { parentPhone: { contains: search } },
+            { id: { contains: search, mode: 'insensitive' } },
+            { qrToken: { contains: search, mode: 'insensitive' } },
         ];
     }
 
