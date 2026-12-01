@@ -1,13 +1,68 @@
-import { notImplemented } from '../utils/notImplemented.js';
+import * as studentsService from '../services/students.service.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { sendSuccess } from '../utils/response.js';
 
-// Member 3 (Marco)
-export const listStudents = notImplemented('Member 3 (Marco)', 'GET /api/students');
-export const createStudent = notImplemented('Member 3 (Marco)', 'POST /api/students');
-export const getStudentProfile = notImplemented('Member 3 (Marco)', 'GET /api/students/:id');
-export const updateStudent = notImplemented('Member 3 (Marco)', 'PATCH /api/students/:id');
-export const softDeleteStudent = notImplemented('Member 3 (Marco)', 'DELETE /api/students/:id');
-export const regenerateQr = notImplemented(
-    'Member 3 (Marco)',
-    'POST /api/students/:id/regenerate-qr',
-);
-export const getQrCardData = notImplemented('Member 3 (Marco)', 'GET /api/students/:id/qr-card');
+export const listStudents = asyncHandler(async (req, res) => {
+    const { items, meta } = await studentsService.listStudents(
+        req.query,
+        req.user,
+        req.branchScope,
+    );
+    return sendSuccess(res, { data: items, meta });
+});
+
+export const createStudent = asyncHandler(async (req, res) => {
+    const student = await studentsService.createStudent(req.body, req.user, req.branchScope);
+    return sendSuccess(res, {
+        statusCode: 201,
+        message: 'تم تسجيل الطالب بنجاح',
+        data: student,
+    });
+});
+
+export const getStudentProfile = asyncHandler(async (req, res) => {
+    const student = await studentsService.getStudentProfile(
+        req.params.id,
+        req.user,
+        req.branchScope,
+    );
+    return sendSuccess(res, { data: student });
+});
+
+export const updateStudent = asyncHandler(async (req, res) => {
+    const student = await studentsService.updateStudent(
+        req.params.id,
+        req.body,
+        req.user,
+        req.branchScope,
+    );
+    return sendSuccess(res, {
+        message: 'تم تحديث بيانات الطالب بنجاح',
+        data: student,
+    });
+});
+
+export const softDeleteStudent = asyncHandler(async (req, res) => {
+    const result = await studentsService.softDeleteStudent(
+        req.params.id,
+        req.user,
+        req.branchScope,
+    );
+    return sendSuccess(res, {
+        message: 'تم حذف الطالب بنجاح',
+        data: result,
+    });
+});
+
+export const regenerateQr = asyncHandler(async (req, res) => {
+    const result = await studentsService.regenerateQr(req.params.id, req.user, req.branchScope);
+    return sendSuccess(res, {
+        message: 'تم تجديد كود الـ QR بنجاح',
+        data: result,
+    });
+});
+
+export const getQrCardData = asyncHandler(async (req, res) => {
+    const data = await studentsService.getQrCardData(req.params.id, req.user, req.branchScope);
+    return sendSuccess(res, { data });
+});
