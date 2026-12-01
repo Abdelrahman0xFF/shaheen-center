@@ -1,12 +1,46 @@
-// Member 3 (Marco) — Students Service (FR-STU-01..10, AC-06)
-// TODO:
-// - createStudent: validate Egyptian mobile (isValidEgyptianPhone), detect duplicates,
-//   upsert Parent by parentPhone (FR-STU-06), encrypt nationalId with encryptSensitive() + createBlindIndex(),
-//   generate qrToken with generateQrToken().
-// - listStudents / getStudentProfile: ALWAYS filter deletedAt: null & req.branchScope.
-//   Decrypt nationalId ONLY if req.user.role === 'ADMIN' (AC-06)!
-// - search by National ID restricted to ADMIN only via nationalIdHash.
-// - regenerateQr: generate new qrToken + logAudit().
-// - softDeleteStudent: set deletedAt = new Date() + logAudit(). NEVER hard delete!
+import { prisma } from '../config/prisma.js';
+import { applyAccessFilter } from '../utils/branchAccess.js';
+import { buildPaginationMeta, parsePagination } from '../utils/response.js';
 
-export {};
+/**
+ * Member 3 (Marco) — Minimal listStudents lookup (FR-STU-01, FR-GEN-01).
+ * Never exposes nationalIdEncrypted, nationalIdHash, or nationalIdImageUrl.
+ */
+export async function listStudents(user, query = {}) {
+    const { page, limit, skip } = parsePagination(query);
+    let where = { deletedAt: null };
+
+    const search = String(query.search || '').trim();
+    if (search) {
+        where.OR = [
+            { name: { contains: search, mode: 'insensitive' } },
+            { phone: { contains: search } },
+            { parentPhone: { contains: search } },
+        ];
+    }
+
+    where = applyAccessFilter(user, where, 'Student');
+
+    const [total, items] = await Promise.all([
+        prisma.student.count({ where }),
+        prisma.student.findMany({
+            where,
+            orderBy: { name: 'asc' },
+            skip,
+            take: limit,
+            select: {
+                id: true,
+                branchId: true,
+                name: true,
+                phone: true,
+                parentPhone: true,
+                academicYear: true,
+                qrToken: true,
+                createdAt: true,
+                branch: { select: { id: true, name: true } },
+            },
+        }),
+    ]);
+
+    return { items, meta: buildPaginationMeta(page, limit, total) };
+}
