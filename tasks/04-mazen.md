@@ -17,11 +17,11 @@
 ## 1. الواجهة الخلفية — MVP (Backend)
 
 - [ ] **محرك مسح الـ QR (`POST /api/attendance/scan` — `FR-ATT-01..05`, `AC-01`, `AC-02`):**
-    - [ ] التحقق من صلاحية `qrToken` (طالب نشط `deletedAt: null`) ووجود اشتراك نشط (`Enrollment.status = 'ACTIVE'`) وحصة نشطة اليوم في نفس الفرع (`req.branchScope`).
-    - [ ] منع التكرار في نفس الحصة (`One-time-use` عبر قيد `@@unique([sessionId, studentId])` وإرجاع `409 DUPLICATE_SCAN` مع رسالة واضحة).
-    - [ ] حساب الحالة (`PRESENT` أو `LATE`) بناءً على إعداد `late_threshold_minutes` في جدول `Setting`.
-    - [ ] جلب حالة الاشتراك (`PAID` / `DUE` / `EXPIRED`) عبر `getStudentSubscriptionStatus()` من `payments.service.js`.
-    - [ ] تسجيل إشعار الحضور عبر `enqueueNotification()` من `notifications.service.js` بمفتاح `arrival:${sessionId}:${studentId}` بدون إبطاء الرد.
+    - [x] التحقق من صلاحية `qrToken` (طالب نشط `deletedAt: null`) ووجود اشتراك نشط (`Enrollment.status = 'ACTIVE'`) وحصة نشطة اليوم في نفس الفرع (`req.branchScope`).
+    - [x] منع التكرار في نفس الحصة (`One-time-use` عبر قيد `@@unique([sessionId, studentId])` وإرجاع `409 DUPLICATE_SCAN` مع رسالة واضحة).
+    - [x] حساب الحالة (`PRESENT` أو `LATE`) بناءً على إعداد `late_threshold_minutes` في جدول `Setting`.
+    - [x] جلب حالة الاشتراك (`PAID` / `DUE` / `EXPIRED`) عبر `getStudentSubscriptionStatus()` من `payments.service.js`.
+    - [x] تسجيل إشعار الحضور عبر `enqueueNotification()` من `notifications.service.js` بمفتاح `arrival:${sessionId}:${studentId}` بدون إبطاء الرد.
     - [ ] ضمان سرعة الاستجابة في **أقل من 1 ثانية** (`NFR-PERF-01`, `AC-01`).
 - [ ] **التحضير اليدوي (`POST /api/attendance/manual` — `FR-ATT-06`):**
     - [ ] السماح للسكرتير أو المدرس بتحضير الطالب يدوياً (نسيان الكارت) مع **إلزامية إدخال السبب** وتسجيله في `logAudit()`.

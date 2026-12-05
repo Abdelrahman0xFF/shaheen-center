@@ -3,7 +3,12 @@ import { authenticate } from '../middlewares/authenticate.js';
 import { authorizeRoles } from '../middlewares/authorizeRoles.js';
 import { enforceBranchScope } from '../middlewares/enforceBranchScope.js';
 import { scanRateLimiter } from '../middlewares/rateLimiter.js';
+import { validate } from '../middlewares/validate.js';
 import * as attendanceController from '../controllers/attendance.controller.js';
+import {
+    receptionSessionsQuerySchema,
+    scanAttendanceSchema,
+} from '../validators/attendance.validator.js';
 
 const router = Router();
 
@@ -14,7 +19,14 @@ router.post(
     '/scan',
     scanRateLimiter,
     authorizeRoles('ADMIN', 'BRANCH_MANAGER', 'SECRETARY'),
+    validate({ body: scanAttendanceSchema }),
     attendanceController.scanQr,
+);
+router.get(
+    '/reception/sessions',
+    authorizeRoles('ADMIN', 'BRANCH_MANAGER', 'SECRETARY'),
+    validate({ query: receptionSessionsQuerySchema }),
+    attendanceController.getReceptionSessions,
 );
 router.post(
     '/manual',
