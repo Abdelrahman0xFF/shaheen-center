@@ -1,4 +1,263 @@
-// Member 2 (George) — Instructors Service
-// TODO: CRUD for Instructor linked to User (role = INSTRUCTOR) with subject, payType, payValue.
+import { prisma } from '../config/prisma.js';
+import { ApiError } from '../middlewares/errorHandler.js';
+import { logAudit } from '../utils/auditLogger.js';
+import { hashPassword } from '../utils/password.js';
+import { normalizeEgyptianPhone } from '../utils/phone.js';
+import { normalizeEmail } from '../utils/email.js';
+import { buildPaginationMeta, parsePagination } from '../utils/response.js';
 
-export {};
+const SAFE_USER_SELECT = {
+    id: true,
+    name: true,
+    phone: true,
+    username: true,
+    role: true,
+    isActive: true,
+};
+
+const INSTRUCTOR_INCLUDE = {
+    user: { select: SAFE_USER_SELECT },
+    _count: { select: { courses: true } },
+};
+
+const NOT_FOUND = () => new ApiError(404, 'المدرس غير موجود', 'RECORD_NOT_FOUND');
+
+function sanitizeInstructor(instructor, viewer = null) {
+    if (!instructor) return null;
+    const canSeePay =
+        !viewer ||
+        viewer.role === 'ADMIN' ||
+        viewer.role === 'BRANCH_MANAGER' ||
+        (viewer.role === 'INSTRUCTOR' && viewer.id === instructor.userId);
+
+    const base = {
+        id: instructor.id,
+        userId: instructor.userId,
+        subject: instructor.subject,
+        bio: instructor.bio ?? null,
+        isActive: instructor.isActive,
+        createdAt: instructor.createdAt,
+        updatedAt: instructor.updatedAt,
+        user: instructor.user || null,
+        _count: instructor._count,
+    };
+
+    if (canSeePay) {
+        base.payType = instructor.payType;
+        base.payValue = instructor.payValue?.toString?.() ?? String(instructor.payValue ?? '0');
+    }
+
+    return base;
+}
+
+export async function listInstructors(user, query = {}) {
+    const { page, limit, skip } = parsePagination(query);
+    const search = String(query.search || '').trim();
+
+    const where = {};
+    if (query.isActive !== undefined) where.isActive = Boolean(query.isActive);
+    if (query.subject) {
+        where.subject = { contains: String(query.subject).trim(), mode: 'insensitive' };
+    }
+    if (search) {
+        where.OR = [
+            { subject: { contains: search, mode: 'insensitive' } },
+            { user: { name: { contains: search, mode: 'insensitive' } } },
+            { user: { phone: { contains: search } } },
+        ];
+    }
+
+    const [total, items] = await Promise.all([
+        prisma.instructor.count({ where }),
+        prisma.instructor.findMany({
+            where,
+            include: INSTRUCTOR_INCLUDE,
+            orderBy: [{ user: { name: 'asc' } }],
+            skip,
+            take: limit,
+        }),
+    ]);
+
+    return {
+        items: items.map((item) => sanitizeInstructor(item, user)),
+        meta: buildPaginationMeta(page, limit, total),
+    };
+}
+
+export async function createInstructor(actor, data, { ipAddress = null } = {}) {
+    let created;
+
+    if (data.userId) {
+        const existingUser = await prisma.user.findUnique({
+            where: { id: data.userId },
+            select: { ...SAFE_USER_SELECT, instructorProfile: { select: { id: true } } },
+        });
+        if (!existingUser) {
+            throw new ApiError(404, 'حساب المستخدم غير موجود', 'USER_NOT_FOUND');
+        }
+        if (existingUser.role !== 'INSTRUCTOR') {
+            throw new ApiError(
+                400,
+                'حساب المستخدم يجب أن يكون بدور مدرس (INSTRUCTOR)',
+                'INVALID_USER_ROLE',
+            );
+        }
+        if (existingUser.instructorProfile) {
+            throw new ApiError(409, 'يوجد ملف مدرس مرتبط بهذا الحساب بالفعل', 'DUPLICATE_ENTRY');
+        }
+
+        created = await prisma.instructor.create({
+            data: {
+                userId: data.userId,
+                subject: data.subject.trim(),
+                payType: data.payType,
+                payValue: Number(data.payValue).toFixed(2),
+                bio: data.bio?.trim() || null,
+                isActive: data.isActive ?? true,
+            },
+            include: INSTRUCTOR_INCLUDE,
+        });
+    } else {
+        const phone = normalizeEgyptianPhone(data.phone) || String(data.phone).trim();
+        const username = data.username ? normalizeEmail(data.username) : null;
+
+        const dupPhone = await prisma.user.findFirst({ where: { phone }, select: { id: true } });
+        if (dupPhone) {
+            throw new ApiError(409, 'رقم الموبايل مستخدم بالفعل', 'DUPLICATE_ENTRY');
+        }
+        if (username) {
+            const dupUsername = await prisma.user.findFirst({
+                where: { username: { equals: username, mode: 'insensitive' } },
+                select: { id: true },
+            });
+            if (dupUsername) {
+                throw new ApiError(409, 'البريد الإلكتروني مستخدم بالفعل', 'DUPLICATE_ENTRY');
+            }
+        }
+
+        const passwordHash = await hashPassword(data.password);
+
+        created = await prisma.$transaction(async (tx) => {
+            const user = await tx.user.create({
+                data: {
+                    name: data.name.trim(),
+                    phone,
+                    username,
+                    passwordHash,
+                    role: 'INSTRUCTOR',
+                    isActive: data.isActive ?? true,
+                },
+            });
+
+            return tx.instructor.create({
+                data: {
+                    userId: user.id,
+                    subject: data.subject.trim(),
+                    payType: data.payType,
+                    payValue: Number(data.payValue).toFixed(2),
+                    bio: data.bio?.trim() || null,
+                    isActive: data.isActive ?? true,
+                },
+                include: INSTRUCTOR_INCLUDE,
+            });
+        });
+    }
+
+    const safe = sanitizeInstructor(created);
+    await logAudit({
+        userId: actor.id,
+        action: 'INSTRUCTOR_CREATED',
+        entity: 'Instructor',
+        entityId: created.id,
+        after: safe,
+        ipAddress,
+    });
+
+    return safe;
+}
+
+export async function updateInstructor(actor, id, data, { ipAddress = null } = {}) {
+    const before = await prisma.instructor.findUnique({
+        where: { id },
+        include: INSTRUCTOR_INCLUDE,
+    });
+    if (!before) throw NOT_FOUND();
+
+    const effectivePayType = data.payType ?? before.payType;
+    const effectivePayValue =
+        data.payValue !== undefined ? Number(data.payValue) : Number(before.payValue);
+
+    if (effectivePayType === 'PERCENTAGE' && effectivePayValue > 100) {
+        throw new ApiError(400, 'النسبة المئوية يجب ألا تتجاوز 100%', 'VALIDATION_ERROR');
+    }
+
+    const userUpdate = {};
+    if (data.name !== undefined) userUpdate.name = data.name.trim();
+    if (data.phone !== undefined) {
+        const phone = normalizeEgyptianPhone(data.phone) || String(data.phone).trim();
+        const dup = await prisma.user.findFirst({
+            where: { phone, id: { not: before.userId } },
+            select: { id: true },
+        });
+        if (dup) throw new ApiError(409, 'رقم الموبايل مستخدم بالفعل', 'DUPLICATE_ENTRY');
+        userUpdate.phone = phone;
+    }
+    if (data.username !== undefined) {
+        const username = data.username ? normalizeEmail(data.username) : null;
+        if (username) {
+            const dup = await prisma.user.findFirst({
+                where: {
+                    username: { equals: username, mode: 'insensitive' },
+                    id: { not: before.userId },
+                },
+                select: { id: true },
+            });
+            if (dup) throw new ApiError(409, 'البريد الإلكتروني مستخدم بالفعل', 'DUPLICATE_ENTRY');
+        }
+        userUpdate.username = username;
+    }
+    if (data.isActive !== undefined) {
+        userUpdate.isActive = Boolean(data.isActive);
+        if (!data.isActive) userUpdate.tokenVersion = { increment: 1 };
+    }
+
+    const instructorUpdate = {};
+    if (data.subject !== undefined) instructorUpdate.subject = data.subject.trim();
+    if (data.payType !== undefined) instructorUpdate.payType = data.payType;
+    if (data.payValue !== undefined) instructorUpdate.payValue = Number(data.payValue).toFixed(2);
+    if (data.bio !== undefined) instructorUpdate.bio = data.bio?.trim() || null;
+    if (data.isActive !== undefined) instructorUpdate.isActive = Boolean(data.isActive);
+
+    const updated = await prisma.$transaction(async (tx) => {
+        if (Object.keys(userUpdate).length > 0) {
+            await tx.user.update({ where: { id: before.userId }, data: userUpdate });
+            if (data.isActive === false) {
+                await tx.refreshToken.updateMany({
+                    where: { userId: before.userId, revokedAt: null },
+                    data: { revokedAt: new Date() },
+                });
+            }
+        }
+
+        return tx.instructor.update({
+            where: { id },
+            data: instructorUpdate,
+            include: INSTRUCTOR_INCLUDE,
+        });
+    });
+
+    const safeBefore = sanitizeInstructor(before);
+    const safeAfter = sanitizeInstructor(updated);
+
+    await logAudit({
+        userId: actor.id,
+        action: 'INSTRUCTOR_UPDATED',
+        entity: 'Instructor',
+        entityId: id,
+        before: safeBefore,
+        after: safeAfter,
+        ipAddress,
+    });
+
+    return safeAfter;
+}
