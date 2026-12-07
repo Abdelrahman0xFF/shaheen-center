@@ -70,6 +70,17 @@ const GROUP_INCLUDE = {
 
 const NOT_FOUND = () => new ApiError(404, 'المجموعة غير موجودة', 'RECORD_NOT_FOUND');
 
+/**
+ * Strictly parses a boolean-ish filter value.
+ * `Boolean('false') === true`, so raw coercion silently inverts an `isActive`
+ * filter whenever a caller reaches the service without the Zod query validator
+ * (services are also consumed directly by tests, scripts and other services).
+ */
+function parseBooleanFlag(value) {
+    if (typeof value === 'boolean') return value;
+    return value === 1 || value === '1' || value === 'true';
+}
+
 export function timeToMinutes(hhmm) {
     const [hours, minutes] = String(hhmm).split(':').map(Number);
     return hours * 60 + minutes;
@@ -170,8 +181,17 @@ function serializeGroup(group) {
 /**
  * Detects schedule conflicts for a group template (FR-ORG-05, AC-04).
  *
- * Checks other active group templates sharing the same room OR instructor on a
- * common weekday with an overlapping interval.
+ * Two sources are checked:
+ *  1. Other active group templates sharing the same room OR instructor on a
+ *     common weekday with an overlapping interval. Templates are recurring, so
+ *     they are scoped to the same `academicTermId` (including the "no term"
+ *     bucket, i.e. `null`): groups in different terms never coexist.
+ *  2. Already-generated sessions (SCHEDULED / RESCHEDULED) from today onwards
+ *     that fall on one of the requested weekdays and overlap in the same room or
+ *     with the same instructor. This closes the gap where a session that was
+ *     individually rescheduled into a slot was invisible to group creation.
+ *     A real session always blocks, regardless of its group's `academicTermId`:
+ *     it occupies the room on a concrete date.
  *
  * Back-to-back intervals (e.g. 16:00–18:00 and 18:00–20:00) do NOT conflict.
  * Throws 409 `SCHEDULE_CONFLICT` with structured details when any conflict exists.
@@ -198,8 +218,13 @@ export async function detectScheduleConflict({
     if (checkInstructor && instructorId) orConditions.push({ course: { instructorId } });
     if (orConditions.length === 0) return [];
 
+    const sessionOr = [];
+    if (checkRoom && roomId) sessionOr.push({ roomId });
+    if (checkInstructor && instructorId) sessionOr.push({ group: { course: { instructorId } } });
+
     const where = {
         isActive: true,
+        academicTermId: academicTermId ?? null,
         daysOfWeek: { hasSome: daysOfWeek },
         OR: orConditions,
     };
@@ -207,31 +232,67 @@ export async function detectScheduleConflict({
         where.id = { not: excludeGroupId };
     }
 
-    const candidates = await prisma.group.findMany({
-        where,
-        include: {
-            room: {
-                select: {
-                    id: true,
-                    name: true,
-                    branch: { select: { id: true, name: true } },
+    // Only future/current sessions can collide with a new recurring template.
+    // Weekday and Cairo time-of-day are evaluated in JS below because they are
+    // timezone-derived and cannot be expressed as an indexed Prisma predicate.
+    const sessionWhere = {
+        status: { in: ['SCHEDULED', 'RESCHEDULED'] },
+        date: { gte: utcCalendarDate(cairoTodayDateString()) },
+        OR: sessionOr,
+    };
+    if (excludeGroupId) {
+        sessionWhere.groupId = { not: excludeGroupId };
+    }
+
+    const [candidates, candidateSessions] = await Promise.all([
+        prisma.group.findMany({
+            where,
+            include: {
+                room: {
+                    select: {
+                        id: true,
+                        name: true,
+                        branch: { select: { id: true, name: true } },
+                    },
                 },
-            },
-            course: {
-                select: {
-                    id: true,
-                    subject: true,
-                    instructorId: true,
-                    instructor: {
-                        select: {
-                            id: true,
-                            user: { select: { name: true } },
+                course: {
+                    select: {
+                        id: true,
+                        subject: true,
+                        instructorId: true,
+                        instructor: {
+                            select: {
+                                id: true,
+                                user: { select: { name: true } },
+                            },
                         },
                     },
                 },
             },
-        },
-    });
+        }),
+        sessionOr.length === 0
+            ? Promise.resolve([])
+            : prisma.session.findMany({
+                  where: sessionWhere,
+                  include: {
+                      room: {
+                          select: {
+                              id: true,
+                              name: true,
+                              branch: { select: { name: true } },
+                          },
+                      },
+                      group: {
+                          select: {
+                              id: true,
+                              name: true,
+                              academicTermId: true,
+                              course: { select: { instructorId: true } },
+                          },
+                      },
+                  },
+              }),
+    ]);
 
     const conflicts = [];
 
@@ -246,7 +307,9 @@ export async function detectScheduleConflict({
 
         const roomConflict = checkRoom && candidate.roomId === roomId;
         const instructorConflict =
-            checkInstructor && candidate.course?.instructorId === instructorId;
+            checkInstructor &&
+            Boolean(instructorId) &&
+            candidate.course?.instructorId === instructorId;
 
         if (!roomConflict && !instructorConflict) continue;
 
@@ -267,6 +330,49 @@ export async function detectScheduleConflict({
             sharedDayLabels: sharedDays.map((d) => DAY_NAMES_AR[d] || String(d)),
             startTime: candidate.startTime,
             endTime: candidate.endTime,
+        });
+    }
+
+    for (const session of candidateSessions) {
+        // A concrete session occupies the room on a real date, so it always
+        // blocks - unlike templates, it is not scoped by academic term.
+        const sessionDay = new Date(session.date).getUTCDay();
+        if (!daysOfWeek.includes(sessionDay)) continue;
+
+        const sessionStart = getCairoTimeString(session.startsAt);
+        const sessionEnd = getCairoTimeString(session.endsAt);
+        const sessionStartMin = timeToMinutes(sessionStart);
+        const sessionEndMin = timeToMinutes(sessionEnd);
+        if (!(startMin < sessionEndMin && sessionStartMin < endMin)) continue;
+
+        const roomConflict = checkRoom && session.roomId === roomId;
+        const instructorConflict =
+            checkInstructor &&
+            Boolean(instructorId) &&
+            session.group?.course?.instructorId === instructorId;
+
+        if (!roomConflict && !instructorConflict) continue;
+
+        let type = 'ROOM';
+        if (roomConflict && instructorConflict) type = 'ROOM_AND_INSTRUCTOR';
+        else if (instructorConflict) type = 'INSTRUCTOR';
+
+        conflicts.push({
+            source: 'SESSION',
+            type,
+            sessionId: session.id,
+            sessionDate: formatDateYmdFromUtc(session.date),
+            groupId: session.groupId ?? session.group?.id ?? null,
+            groupName: session.group?.name || '',
+            roomId: session.roomId,
+            roomName: session.room?.name || '',
+            branchName: session.room?.branch?.name || '',
+            instructorId: session.group?.course?.instructorId || '',
+            instructorName: '',
+            sharedDays: [sessionDay],
+            sharedDayLabels: [DAY_NAMES_AR[sessionDay] || String(sessionDay)],
+            startTime: sessionStart,
+            endTime: sessionEnd,
         });
     }
 
@@ -294,7 +400,7 @@ export async function listGroups(user, query = {}) {
     let where = {};
     const andFilters = [];
 
-    if (query.isActive !== undefined) where.isActive = Boolean(query.isActive);
+    if (query.isActive !== undefined) where.isActive = parseBooleanFlag(query.isActive);
     if (query.roomId) where.roomId = query.roomId;
     if (query.courseId) where.courseId = query.courseId;
     if (query.academicTermId) where.academicTermId = query.academicTermId;

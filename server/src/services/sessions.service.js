@@ -152,8 +152,20 @@ async function detectSessionSlotConflict({
     const targetDayOfWeek = getDayOfWeekFromDateString(dateStr);
     const targetDateUtc = utcCalendarDate(dateStr);
 
-    const sessionOr = [{ roomId }, { group: { course: { instructorId } } }];
-    const groupOr = [{ roomId }, { course: { instructorId } }];
+    // Build the OR clauses only from dimensions that are actually known.
+    // Passing an `undefined` value makes Prisma drop the key, which would turn
+    // the clause into `{}` and match every session/group — a false 409.
+    const sessionOr = [];
+    const groupOr = [];
+    if (roomId) {
+        sessionOr.push({ roomId });
+        groupOr.push({ roomId });
+    }
+    if (instructorId) {
+        sessionOr.push({ group: { course: { instructorId } } });
+        groupOr.push({ course: { instructorId } });
+    }
+    if (sessionOr.length === 0) return;
 
     const [overlappingSessions, candidateGroups] = await Promise.all([
         prisma.session.findMany({
@@ -179,6 +191,9 @@ async function detectSessionSlotConflict({
             where: {
                 id: { not: groupId },
                 isActive: true,
+                // Group templates are recurring, so they only collide with the
+                // rescheduled slot when they belong to the same academic term.
+                academicTermId: academicTermId ?? null,
                 daysOfWeek: { has: targetDayOfWeek },
                 OR: groupOr,
             },

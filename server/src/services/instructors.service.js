@@ -22,6 +22,14 @@ const INSTRUCTOR_INCLUDE = {
 
 const NOT_FOUND = () => new ApiError(404, 'المدرس غير موجود', 'RECORD_NOT_FOUND');
 
+/**
+ * Strictly parses a boolean-ish filter value (`Boolean('false') === true`).
+ */
+function parseBooleanFlag(value) {
+    if (typeof value === 'boolean') return value;
+    return value === 1 || value === '1' || value === 'true';
+}
+
 function sanitizeInstructor(instructor, viewer = null) {
     if (!instructor) return null;
     const canSeePay =
@@ -55,7 +63,7 @@ export async function listInstructors(user, query = {}) {
     const search = String(query.search || '').trim();
 
     const where = {};
-    if (query.isActive !== undefined) where.isActive = Boolean(query.isActive);
+    if (query.isActive !== undefined) where.isActive = parseBooleanFlag(query.isActive);
     if (query.subject) {
         where.subject = { contains: String(query.subject).trim(), mode: 'insensitive' };
     }

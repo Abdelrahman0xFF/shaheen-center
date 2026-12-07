@@ -26,6 +26,14 @@ const COURSE_INCLUDE = {
 
 const NOT_FOUND = () => new ApiError(404, 'المادة الدراسية غير موجودة', 'RECORD_NOT_FOUND');
 
+/**
+ * Strictly parses a boolean-ish filter value (`Boolean('false') === true`).
+ */
+function parseBooleanFlag(value) {
+    if (typeof value === 'boolean') return value;
+    return value === 1 || value === '1' || value === 'true';
+}
+
 function serializeCourse(course) {
     if (!course) return null;
     return {
@@ -57,7 +65,7 @@ export async function listCourses(_user, query = {}) {
     if (query.academicYear) {
         where.academicYear = { contains: String(query.academicYear).trim(), mode: 'insensitive' };
     }
-    if (query.isActive !== undefined) where.isActive = Boolean(query.isActive);
+    if (query.isActive !== undefined) where.isActive = parseBooleanFlag(query.isActive);
     if (search) {
         where.OR = [
             { id: { contains: search, mode: 'insensitive' } },
@@ -127,6 +135,7 @@ export async function updateCourse(actor, id, data, { ipAddress = null } = {}) {
             select: {
                 id: true,
                 roomId: true,
+                academicTermId: true,
                 daysOfWeek: true,
                 startTime: true,
                 endTime: true,
@@ -140,6 +149,7 @@ export async function updateCourse(actor, id, data, { ipAddress = null } = {}) {
                 daysOfWeek: group.daysOfWeek,
                 startTime: group.startTime,
                 endTime: group.endTime,
+                academicTermId: group.academicTermId ?? null,
                 excludeGroupId: group.id,
                 checkRoom: false,
             });
