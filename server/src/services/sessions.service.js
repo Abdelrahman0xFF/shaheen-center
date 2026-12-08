@@ -53,7 +53,7 @@ const SESSION_INCLUDE = {
                             id: true,
                             userId: true,
                             subject: true,
-                            user: { select: { id: true, name: true, phone: true } },
+                            user: { select: { id: true, name: true } },
                         },
                     },
                 },
@@ -191,8 +191,6 @@ async function detectSessionSlotConflict({
             where: {
                 id: { not: groupId },
                 isActive: true,
-                // Group templates are recurring, so they only collide with the
-                // rescheduled slot when they belong to the same academic term.
                 academicTermId: academicTermId ?? null,
                 daysOfWeek: { has: targetDayOfWeek },
                 OR: groupOr,
@@ -466,11 +464,12 @@ export async function rescheduleSession(user, id, data, { ipAddress = null } = {
     const timeLabel = formatCairoTime(updated.startsAt);
     const details = `تم تعديل موعد حصة ${updated.group.course.subject} إلى يوم ${dateLabel} الساعة ${timeLabel} (${updated.room.name})`;
 
+    const versionSuffix = updated.updatedAt ? `:${updated.updatedAt.toISOString()}` : '';
     const { notifiedCount } = await notifyGroupParentsSessionChange({
         groupId: updated.groupId,
         groupName: updated.group.name,
         details,
-        eventKeyPrefix: `session:${updated.id}:reschedule:${updated.startsAt.toISOString()}`,
+        eventKeyPrefix: `session:${updated.id}:reschedule:${updated.startsAt.toISOString()}${versionSuffix}`,
     });
 
     return {

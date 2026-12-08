@@ -42,7 +42,7 @@ const GROUP_INCLUDE = {
                     id: true,
                     userId: true,
                     subject: true,
-                    user: { select: { id: true, name: true, phone: true } },
+                    user: { select: { id: true, name: true } },
                 },
             },
         },
@@ -62,7 +62,7 @@ const GROUP_INCLUDE = {
     },
     _count: {
         select: {
-            enrollments: true,
+            enrollments: { where: { status: 'ACTIVE', student: { deletedAt: null } } },
             sessions: true,
         },
     },
@@ -224,10 +224,12 @@ export async function detectScheduleConflict({
 
     const where = {
         isActive: true,
-        academicTermId: academicTermId ?? null,
         daysOfWeek: { hasSome: daysOfWeek },
         OR: orConditions,
     };
+    if (academicTermId) {
+        where.academicTermId = academicTermId;
+    }
     if (excludeGroupId) {
         where.id = { not: excludeGroupId };
     }
@@ -287,7 +289,16 @@ export async function detectScheduleConflict({
                               id: true,
                               name: true,
                               academicTermId: true,
-                              course: { select: { instructorId: true } },
+                              course: {
+                                  select: {
+                                      instructorId: true,
+                                      instructor: {
+                                          select: {
+                                              user: { select: { name: true } },
+                                          },
+                                      },
+                                  },
+                              },
                           },
                       },
                   },
@@ -368,7 +379,7 @@ export async function detectScheduleConflict({
             roomName: session.room?.name || '',
             branchName: session.room?.branch?.name || '',
             instructorId: session.group?.course?.instructorId || '',
-            instructorName: '',
+            instructorName: session.group?.course?.instructor?.user?.name || '',
             sharedDays: [sessionDay],
             sharedDayLabels: [DAY_NAMES_AR[sessionDay] || String(sessionDay)],
             startTime: sessionStart,
@@ -557,6 +568,15 @@ export async function updateGroup(user, id, data, { ipAddress = null } = {}) {
 
     if (timeToMinutes(nextStart) >= timeToMinutes(nextEnd)) {
         throw new ApiError(400, 'وقت البداية يجب أن يسبق وقت النهاية', 'VALIDATION_ERROR');
+    }
+
+    const activeEnrollments = before._count?.enrollments ?? 0;
+    if (data.capacity !== undefined && data.capacity < activeEnrollments) {
+        throw new ApiError(
+            409,
+            `لا يمكن تقليل السعة عن عدد الطلاب المسكنين حالياً (${activeEnrollments})`,
+            'CAPACITY_BELOW_ENROLLED',
+        );
     }
 
     let targetInstructorId = before.course.instructorId;

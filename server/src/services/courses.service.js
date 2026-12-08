@@ -1,6 +1,7 @@
 import { prisma } from '../config/prisma.js';
 import { ApiError } from '../middlewares/errorHandler.js';
 import { logAudit } from '../utils/auditLogger.js';
+import { canAccessBranch, getBranchScope } from '../utils/branchAccess.js';
 import { buildPaginationMeta, parsePagination } from '../utils/response.js';
 import { detectScheduleConflict } from './groups.service.js';
 
@@ -15,10 +16,15 @@ const COURSE_INCLUDE = {
                 select: {
                     id: true,
                     name: true,
-                    phone: true,
                     isActive: true,
+                    branches: { select: { branchId: true } },
                 },
             },
+        },
+    },
+    groups: {
+        select: {
+            room: { select: { branchId: true } },
         },
     },
     _count: { select: { groups: true } },
@@ -36,16 +42,74 @@ function parseBooleanFlag(value) {
 
 function serializeCourse(course) {
     if (!course) return null;
+    const { groups: _groups, ...rest } = course;
+    const safeInstructor = rest.instructor
+        ? {
+              ...rest.instructor,
+              user: rest.instructor.user
+                  ? {
+                        id: rest.instructor.user.id,
+                        name: rest.instructor.user.name,
+                        isActive: rest.instructor.user.isActive,
+                    }
+                  : null,
+          }
+        : null;
     return {
-        ...course,
-        fee: course.fee?.toString?.() ?? String(course.fee ?? '0'),
+        ...rest,
+        instructor: safeInstructor,
+        fee: rest.fee?.toString?.() ?? String(rest.fee ?? '0'),
     };
 }
 
-async function assertActiveInstructor(instructorId) {
+function assertManagerBranchAccessToInstructor(actor, instructor) {
+    if (!actor || actor.role === 'ADMIN') return;
+    const branchIds = new Set();
+    for (const ub of instructor?.user?.branches || []) {
+        if (ub.branchId) branchIds.add(String(ub.branchId));
+    }
+    for (const c of instructor?.courses || []) {
+        for (const g of c?.groups || []) {
+            if (g?.room?.branchId) branchIds.add(String(g.room.branchId));
+        }
+    }
+    if (branchIds.size === 0 || ![...branchIds].some((bid) => canAccessBranch(actor, bid))) {
+        throw new ApiError(403, 'لا يمكنك الوصول لبيانات هذا المدرس', 'BRANCH_FORBIDDEN');
+    }
+}
+
+function assertManagerBranchAccessToCourse(actor, course) {
+    if (!actor || actor.role === 'ADMIN') return;
+    const branchIds = new Set();
+    for (const ub of course?.instructor?.user?.branches || []) {
+        if (ub.branchId) branchIds.add(String(ub.branchId));
+    }
+    for (const g of course?.groups || []) {
+        if (g?.room?.branchId) branchIds.add(String(g.room.branchId));
+    }
+    if (branchIds.size === 0 || ![...branchIds].some((bid) => canAccessBranch(actor, bid))) {
+        throw new ApiError(403, 'لا يمكنك الوصول لبيانات هذه المادة الدراسية', 'BRANCH_FORBIDDEN');
+    }
+}
+
+async function assertActiveInstructor(instructorId, actor = null) {
     const instructor = await prisma.instructor.findUnique({
         where: { id: instructorId },
-        select: { id: true, isActive: true, user: { select: { isActive: true } } },
+        select: {
+            id: true,
+            isActive: true,
+            user: {
+                select: {
+                    isActive: true,
+                    branches: { select: { branchId: true } },
+                },
+            },
+            courses: {
+                select: {
+                    groups: { select: { room: { select: { branchId: true } } } },
+                },
+            },
+        },
     });
     if (!instructor) {
         throw new ApiError(404, 'المدرس غير موجود', 'INSTRUCTOR_NOT_FOUND');
@@ -53,27 +117,53 @@ async function assertActiveInstructor(instructorId) {
     if (!instructor.isActive || !instructor.user?.isActive) {
         throw new ApiError(400, 'المدرس المحدد غير نشط', 'INSTRUCTOR_INACTIVE');
     }
+    assertManagerBranchAccessToInstructor(actor, instructor);
     return instructor;
 }
 
-export async function listCourses(_user, query = {}) {
+export async function listCourses(user, query = {}) {
     const { page, limit, skip } = parsePagination(query);
     const search = String(query.search || '').trim();
 
     const where = {};
+    const andFilters = [];
     if (query.instructorId) where.instructorId = query.instructorId;
     if (query.academicYear) {
         where.academicYear = { contains: String(query.academicYear).trim(), mode: 'insensitive' };
     }
     if (query.isActive !== undefined) where.isActive = parseBooleanFlag(query.isActive);
     if (search) {
-        where.OR = [
-            { id: { contains: search, mode: 'insensitive' } },
-            { subject: { contains: search, mode: 'insensitive' } },
-            { academicYear: { contains: search, mode: 'insensitive' } },
-            { instructor: { user: { name: { contains: search, mode: 'insensitive' } } } },
-        ];
+        andFilters.push({
+            OR: [
+                { id: { contains: search, mode: 'insensitive' } },
+                { subject: { contains: search, mode: 'insensitive' } },
+                { academicYear: { contains: search, mode: 'insensitive' } },
+                { instructor: { user: { name: { contains: search, mode: 'insensitive' } } } },
+            ],
+        });
     }
+
+    const branchScope = getBranchScope(user);
+    if (user?.role === 'INSTRUCTOR') {
+        where.instructor = { userId: user.id };
+    } else if (branchScope !== null) {
+        andFilters.push({
+            OR: [
+                {
+                    instructor: {
+                        user: { branches: { some: { branchId: { in: branchScope } } } },
+                    },
+                },
+                {
+                    groups: {
+                        some: { room: { branchId: { in: branchScope } } },
+                    },
+                },
+            ],
+        });
+    }
+
+    if (andFilters.length > 0) where.AND = andFilters;
 
     const [total, items] = await Promise.all([
         prisma.course.count({ where }),
@@ -93,7 +183,7 @@ export async function listCourses(_user, query = {}) {
 }
 
 export async function createCourse(actor, data, { ipAddress = null } = {}) {
-    await assertActiveInstructor(data.instructorId);
+    await assertActiveInstructor(data.instructorId, actor);
 
     const created = await prisma.course.create({
         data: {
@@ -127,8 +217,10 @@ export async function updateCourse(actor, id, data, { ipAddress = null } = {}) {
     });
     if (!before) throw NOT_FOUND();
 
+    assertManagerBranchAccessToCourse(actor, before);
+
     if (data.instructorId !== undefined && data.instructorId !== before.instructorId) {
-        await assertActiveInstructor(data.instructorId);
+        await assertActiveInstructor(data.instructorId, actor);
 
         const activeGroups = await prisma.group.findMany({
             where: { courseId: id, isActive: true },

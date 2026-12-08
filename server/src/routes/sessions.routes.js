@@ -16,8 +16,18 @@ const router = Router();
 // Member 2 (George) — FR-ORG-07, FR-ORG-08
 router.use(authenticate, enforceBranchScope);
 
-router.get('/', validate({ query: listSessionsQuerySchema }), sessionsController.listSessions);
-router.get('/:id', validate({ params: sessionIdParamSchema }), sessionsController.getSessionById);
+router.get(
+    '/',
+    authorizeRoles('ADMIN', 'BRANCH_MANAGER', 'SECRETARY', 'INSTRUCTOR'),
+    validate({ query: listSessionsQuerySchema }),
+    sessionsController.listSessions,
+);
+router.get(
+    '/:id',
+    authorizeRoles('ADMIN', 'BRANCH_MANAGER', 'SECRETARY', 'INSTRUCTOR'),
+    validate({ params: sessionIdParamSchema }),
+    sessionsController.getSessionById,
+);
 router.patch(
     '/:id/cancel',
     authorizeRoles('ADMIN', 'BRANCH_MANAGER'),

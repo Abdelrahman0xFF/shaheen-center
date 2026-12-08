@@ -163,3 +163,57 @@ describe('instructors.service defensive query filters', () => {
         );
     });
 });
+
+describe('instructors.service security & branch isolation', () => {
+    it('rejects linking an inactive user account when creating an instructor', async () => {
+        prismaMock.user.findUnique.mockResolvedValue({
+            id: 'u-inactive',
+            role: 'INSTRUCTOR',
+            isActive: false,
+            instructorProfile: null,
+        });
+
+        await expect(
+            instructorsService.createInstructor(adminActor, {
+                userId: 'u-inactive',
+                subject: 'فيزياء',
+                payType: 'PER_SESSION',
+                payValue: 200,
+            }),
+        ).rejects.toMatchObject({ statusCode: 400, code: 'USER_INACTIVE' });
+    });
+
+    it('blocks BRANCH_MANAGER from updating an instructor outside their branch', async () => {
+        prismaMock.instructor.findUnique.mockResolvedValue(
+            makeInstructor({
+                user: {
+                    id: 'user-ins-1',
+                    name: 'أ. محمود',
+                    phone: '01012345678',
+                    username: null,
+                    role: 'INSTRUCTOR',
+                    isActive: true,
+                    branches: [{ branchId: 'branch-2' }],
+                },
+                courses: [],
+            }),
+        );
+
+        await expect(
+            instructorsService.updateInstructor(
+                { id: 'mgr-1', role: 'BRANCH_MANAGER', branchIds: ['branch-1'] },
+                'ins-1',
+                { subject: 'كيمياء' },
+            ),
+        ).rejects.toMatchObject({ statusCode: 403, code: 'BRANCH_FORBIDDEN' });
+    });
+
+    it('strips contact info (phone/username) when INSTRUCTOR lists instructors', async () => {
+        const res = await instructorsService.listInstructors(
+            { id: 'other-ins-user', role: 'INSTRUCTOR' },
+            {},
+        );
+        expect(res.items[0].user.phone).toBeUndefined();
+        expect(res.items[0].user.username).toBeUndefined();
+    });
+});

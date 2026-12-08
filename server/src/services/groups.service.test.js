@@ -316,4 +316,14 @@ describe('groups.service defensive query filters', () => {
         );
         expect(prismaMock.group.update).toHaveBeenCalled();
     });
+
+    it('blocks shrinking group capacity below active enrollment count', async () => {
+        prismaMock.group.findUnique.mockResolvedValue(
+            makeGroup({ _count: { enrollments: 12, sessions: 0 } }),
+        );
+
+        await expect(
+            groupsService.updateGroup(adminUser, 'grp-1', { capacity: 10 }),
+        ).rejects.toMatchObject({ statusCode: 409, code: 'CAPACITY_BELOW_ENROLLED' });
+    });
 });

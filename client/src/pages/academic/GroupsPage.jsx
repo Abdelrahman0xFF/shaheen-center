@@ -122,6 +122,35 @@ function ConflictAlert({ message, conflicts = [] }) {
     );
 }
 
+function PaginationBar({ meta, page, onPageChange }) {
+    if (!meta || (meta.totalPages ?? 1) <= 1) return null;
+    return (
+        <div className="mt-4 flex items-center justify-between text-sm text-ink-600">
+            <span>
+                صفحة {meta.page} من {meta.totalPages} (إجمالي {meta.total})
+            </span>
+            <div className="flex gap-2">
+                <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={page <= 1}
+                    onClick={() => onPageChange(Math.max(1, page - 1))}
+                >
+                    السابق
+                </Button>
+                <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={page >= meta.totalPages}
+                    onClick={() => onPageChange(page + 1)}
+                >
+                    التالي
+                </Button>
+            </div>
+        </div>
+    );
+}
+
 export function GroupsPage() {
     const [tab, setTab] = useState('groups');
     const [notice, setNotice] = useState('');
@@ -135,6 +164,8 @@ export function GroupsPage() {
 
     // Groups state
     const [groups, setGroups] = useState([]);
+    const [groupsPage, setGroupsPage] = useState(1);
+    const [groupsMeta, setGroupsMeta] = useState(null);
     const [groupsLoading, setGroupsLoading] = useState(true);
     const [groupsSearch, setGroupsSearch] = useState('');
     const [groupBranchFilter, setGroupBranchFilter] = useState('');
@@ -156,6 +187,8 @@ export function GroupsPage() {
 
     // Courses state
     const [courses, setCourses] = useState([]);
+    const [coursesPage, setCoursesPage] = useState(1);
+    const [coursesMeta, setCoursesMeta] = useState(null);
     const [coursesLoading, setCoursesLoading] = useState(false);
     const [coursesSearch, setCoursesSearch] = useState('');
     const [courseModal, setCourseModal] = useState(null);
@@ -165,6 +198,8 @@ export function GroupsPage() {
 
     // Instructors state
     const [instructors, setInstructors] = useState([]);
+    const [instructorsPage, setInstructorsPage] = useState(1);
+    const [instructorsMeta, setInstructorsMeta] = useState(null);
     const [instructorsLoading, setInstructorsLoading] = useState(false);
     const [instructorsSearch, setInstructorsSearch] = useState('');
     const [instructorModal, setInstructorModal] = useState(null);
@@ -194,44 +229,52 @@ export function GroupsPage() {
         setError('');
         try {
             const res = await listGroups({
-                limit: 50,
+                page: groupsPage,
+                limit: 20,
                 search: groupsSearch,
                 ...(groupBranchFilter ? { branchId: groupBranchFilter } : {}),
                 ...(groupActiveFilter ? { isActive: groupActiveFilter } : {}),
             });
             setGroups(res.data || []);
+            setGroupsMeta(res.meta || null);
         } catch (err) {
             setError(safeSubmissionMessage(err, 'تعذر جلب المجموعات'));
         } finally {
             setGroupsLoading(false);
         }
-    }, [groupsSearch, groupBranchFilter, groupActiveFilter]);
+    }, [groupsPage, groupsSearch, groupBranchFilter, groupActiveFilter]);
 
     const loadCourses = useCallback(async () => {
         setCoursesLoading(true);
         setError('');
         try {
-            const res = await listCourses({ limit: 50, search: coursesSearch });
+            const res = await listCourses({ page: coursesPage, limit: 20, search: coursesSearch });
             setCourses(res.data || []);
+            setCoursesMeta(res.meta || null);
         } catch (err) {
             setError(safeSubmissionMessage(err, 'تعذر جلب المواد الدراسية'));
         } finally {
             setCoursesLoading(false);
         }
-    }, [coursesSearch]);
+    }, [coursesPage, coursesSearch]);
 
     const loadInstructors = useCallback(async () => {
         setInstructorsLoading(true);
         setError('');
         try {
-            const res = await listInstructors({ limit: 50, search: instructorsSearch });
+            const res = await listInstructors({
+                page: instructorsPage,
+                limit: 20,
+                search: instructorsSearch,
+            });
             setInstructors(res.data || []);
+            setInstructorsMeta(res.meta || null);
         } catch (err) {
             setError(safeSubmissionMessage(err, 'تعذر جلب المدرسين'));
         } finally {
             setInstructorsLoading(false);
         }
-    }, [instructorsSearch]);
+    }, [instructorsPage, instructorsSearch]);
 
     useEffect(() => {
         loadReferenceLists();
@@ -895,20 +938,29 @@ export function GroupsPage() {
                                 label="بحث"
                                 placeholder="ابحث باسم المجموعة، المادة، المدرس..."
                                 value={groupsSearch}
-                                onChange={(e) => setGroupsSearch(e.target.value)}
+                                onChange={(e) => {
+                                    setGroupsSearch(e.target.value);
+                                    setGroupsPage(1);
+                                }}
                             />
                             <Select
                                 label="الفرع"
                                 placeholder="كل الفروع"
                                 value={groupBranchFilter}
-                                onChange={(e) => setGroupBranchFilter(e.target.value)}
+                                onChange={(e) => {
+                                    setGroupBranchFilter(e.target.value);
+                                    setGroupsPage(1);
+                                }}
                                 options={branches.map((b) => ({ value: b.id, label: b.name }))}
                             />
                             <Select
                                 label="الحالة"
                                 placeholder="الكل"
                                 value={groupActiveFilter}
-                                onChange={(e) => setGroupActiveFilter(e.target.value)}
+                                onChange={(e) => {
+                                    setGroupActiveFilter(e.target.value);
+                                    setGroupsPage(1);
+                                }}
                                 options={[
                                     { value: 'true', label: 'نشطة' },
                                     { value: 'false', label: 'معطلة' },
@@ -932,7 +984,14 @@ export function GroupsPage() {
                             />
                         </Card>
                     ) : (
-                        <Table columns={groupColumns} rows={groups} />
+                        <>
+                            <Table columns={groupColumns} rows={groups} />
+                            <PaginationBar
+                                meta={groupsMeta}
+                                page={groupsPage}
+                                onPageChange={setGroupsPage}
+                            />
+                        </>
                     )}
                 </>
             )}
@@ -945,7 +1004,10 @@ export function GroupsPage() {
                             label="بحث"
                             placeholder="ابحث باسم المادة، السنة الدراسية، أو المدرس..."
                             value={coursesSearch}
-                            onChange={(e) => setCoursesSearch(e.target.value)}
+                            onChange={(e) => {
+                                setCoursesSearch(e.target.value);
+                                setCoursesPage(1);
+                            }}
                         />
                     </Card>
 
@@ -964,7 +1026,14 @@ export function GroupsPage() {
                             />
                         </Card>
                     ) : (
-                        <Table columns={courseColumns} rows={courses} />
+                        <>
+                            <Table columns={courseColumns} rows={courses} />
+                            <PaginationBar
+                                meta={coursesMeta}
+                                page={coursesPage}
+                                onPageChange={setCoursesPage}
+                            />
+                        </>
                     )}
                 </>
             )}
@@ -977,7 +1046,10 @@ export function GroupsPage() {
                             label="بحث"
                             placeholder="ابحث باسم المدرس، رقم الموبايل، أو التخصص..."
                             value={instructorsSearch}
-                            onChange={(e) => setInstructorsSearch(e.target.value)}
+                            onChange={(e) => {
+                                setInstructorsSearch(e.target.value);
+                                setInstructorsPage(1);
+                            }}
                         />
                     </Card>
 
@@ -996,7 +1068,14 @@ export function GroupsPage() {
                             />
                         </Card>
                     ) : (
-                        <Table columns={instructorColumns} rows={instructors} />
+                        <>
+                            <Table columns={instructorColumns} rows={instructors} />
+                            <PaginationBar
+                                meta={instructorsMeta}
+                                page={instructorsPage}
+                                onPageChange={setInstructorsPage}
+                            />
+                        </>
                     )}
                 </>
             )}
@@ -1133,6 +1212,19 @@ export function GroupsPage() {
                             }
                         />
                     </div>
+
+                    {(() => {
+                        const selectedRoom = branchRooms.find((r) => r.id === groupForm.roomId);
+                        if (selectedRoom && Number(groupForm.capacity) > selectedRoom.capacity) {
+                            return (
+                                <p className="text-xs font-medium text-status-late-text">
+                                    تنبيه: السعة الفعلية للتسكين ستُقيّد بسعة القاعة (
+                                    {selectedRoom.capacity} طالب) حسب قواعد النظام.
+                                </p>
+                            );
+                        }
+                        return null;
+                    })()}
 
                     {groupModal?.id && (
                         <label className="flex items-center gap-2 text-sm font-medium text-ink-800">

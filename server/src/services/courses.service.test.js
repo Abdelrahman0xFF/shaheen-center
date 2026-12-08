@@ -147,3 +147,36 @@ describe('courses.service defensive query filters', () => {
         );
     });
 });
+
+describe('courses.service security & branch isolation', () => {
+    it('omits instructor phone from serialized courses and blocks cross-branch update by BRANCH_MANAGER', async () => {
+        const listRes = await coursesService.listCourses(adminActor, {});
+        expect(listRes.items[0].instructor.user.phone).toBeUndefined();
+
+        prismaMock.course.findUnique.mockResolvedValue(
+            makeCourse({
+                instructor: {
+                    id: 'ins-1',
+                    userId: 'u-1',
+                    subject: 'الفيزياء',
+                    isActive: true,
+                    user: {
+                        id: 'u-1',
+                        name: 'أ. طارق',
+                        isActive: true,
+                        branches: [{ branchId: 'branch-2' }],
+                    },
+                },
+                groups: [{ room: { branchId: 'branch-2' } }],
+            }),
+        );
+
+        await expect(
+            coursesService.updateCourse(
+                { id: 'mgr-1', role: 'BRANCH_MANAGER', branchIds: ['branch-1'] },
+                'crs-1',
+                { fee: 450 },
+            ),
+        ).rejects.toMatchObject({ statusCode: 403, code: 'BRANCH_FORBIDDEN' });
+    });
+});

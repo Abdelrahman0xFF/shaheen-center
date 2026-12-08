@@ -61,6 +61,8 @@ export function SessionsPage() {
     const [branches, setBranches] = useState([]);
     const [groups, setGroups] = useState([]);
     const [sessions, setSessions] = useState([]);
+    const [page, setPage] = useState(1);
+    const [meta, setMeta] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
@@ -103,7 +105,7 @@ export function SessionsPage() {
         setLoading(true);
         setError('');
         try {
-            const params = { limit: 100 };
+            const params = { page, limit: 20 };
             if (viewMode === 'today') {
                 params.today = 'true';
             } else if (viewMode === 'week') {
@@ -121,12 +123,13 @@ export function SessionsPage() {
 
             const res = await listSessions(params);
             setSessions(res.data || []);
+            setMeta(res.meta || null);
         } catch (err) {
             setError(safeSubmissionMessage(err, 'تعذر جلب جدول الحصص'));
         } finally {
             setLoading(false);
         }
-    }, [viewMode, fromDate, toDate, branchFilter, groupFilter, statusFilter]);
+    }, [page, viewMode, fromDate, toDate, branchFilter, groupFilter, statusFilter]);
 
     useEffect(() => {
         loadSessions();
@@ -269,11 +272,16 @@ export function SessionsPage() {
         {
             key: 'attendance',
             header: 'الحضور',
-            render: (s) => (
-                <span dir="ltr" className="inline-block tabular-nums">
-                    {s._count?.attendances ?? 0} / {s.group?.capacity ?? 0}
-                </span>
-            ),
+            render: (s) => {
+                const groupCap = s.group?.capacity ?? 0;
+                const roomCap = s.room?.capacity ?? groupCap;
+                const effectiveCap = Math.min(groupCap, roomCap);
+                return (
+                    <span dir="ltr" className="inline-block tabular-nums">
+                        {s._count?.attendances ?? 0} / {effectiveCap}
+                    </span>
+                );
+            },
         },
         {
             key: 'status',
@@ -357,21 +365,30 @@ export function SessionsPage() {
                     <Button
                         size="sm"
                         variant={viewMode === 'today' ? 'primary' : 'secondary'}
-                        onClick={() => setViewMode('today')}
+                        onClick={() => {
+                            setViewMode('today');
+                            setPage(1);
+                        }}
                     >
                         اليوم
                     </Button>
                     <Button
                         size="sm"
                         variant={viewMode === 'week' ? 'primary' : 'secondary'}
-                        onClick={() => setViewMode('week')}
+                        onClick={() => {
+                            setViewMode('week');
+                            setPage(1);
+                        }}
                     >
                         هذا الأسبوع
                     </Button>
                     <Button
                         size="sm"
                         variant={viewMode === 'custom' ? 'primary' : 'secondary'}
-                        onClick={() => setViewMode('custom')}
+                        onClick={() => {
+                            setViewMode('custom');
+                            setPage(1);
+                        }}
                     >
                         نطاق مخصص
                     </Button>
@@ -385,14 +402,20 @@ export function SessionsPage() {
                                 type="date"
                                 dir="ltr"
                                 value={fromDate}
-                                onChange={(e) => setFromDate(e.target.value)}
+                                onChange={(e) => {
+                                    setFromDate(e.target.value);
+                                    setPage(1);
+                                }}
                             />
                             <Input
                                 label="إلى تاريخ"
                                 type="date"
                                 dir="ltr"
                                 value={toDate}
-                                onChange={(e) => setToDate(e.target.value)}
+                                onChange={(e) => {
+                                    setToDate(e.target.value);
+                                    setPage(1);
+                                }}
                             />
                         </>
                     )}
@@ -402,7 +425,10 @@ export function SessionsPage() {
                             label="الفرع"
                             placeholder="كل الفروع"
                             value={branchFilter}
-                            onChange={(e) => setBranchFilter(e.target.value)}
+                            onChange={(e) => {
+                                setBranchFilter(e.target.value);
+                                setPage(1);
+                            }}
                             options={branches.map((b) => ({ value: b.id, label: b.name }))}
                         />
                     )}
@@ -411,7 +437,10 @@ export function SessionsPage() {
                         label="المجموعة"
                         placeholder="كل المجموعات"
                         value={groupFilter}
-                        onChange={(e) => setGroupFilter(e.target.value)}
+                        onChange={(e) => {
+                            setGroupFilter(e.target.value);
+                            setPage(1);
+                        }}
                         options={groups.map((g) => ({ value: g.id, label: g.name }))}
                     />
 
@@ -419,7 +448,10 @@ export function SessionsPage() {
                         label="الحالة"
                         placeholder="كل الحالات"
                         value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value)}
+                        onChange={(e) => {
+                            setStatusFilter(e.target.value);
+                            setPage(1);
+                        }}
                         options={[
                             { value: 'SCHEDULED', label: 'مجدولة' },
                             { value: 'RESCHEDULED', label: 'معدّلة' },
@@ -445,7 +477,34 @@ export function SessionsPage() {
                     />
                 </Card>
             ) : (
-                <Table columns={columns} rows={sessions} />
+                <>
+                    <Table columns={columns} rows={sessions} />
+                    {meta && (meta.totalPages ?? 1) > 1 && (
+                        <div className="mt-4 flex items-center justify-between text-sm text-ink-600">
+                            <span>
+                                صفحة {meta.page} من {meta.totalPages} (إجمالي {meta.total})
+                            </span>
+                            <div className="flex gap-2">
+                                <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    disabled={page <= 1}
+                                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                >
+                                    السابق
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    disabled={page >= meta.totalPages}
+                                    onClick={() => setPage((p) => p + 1)}
+                                >
+                                    التالي
+                                </Button>
+                            </div>
+                        </div>
+                    )}
+                </>
             )}
 
             {/* MODAL: CANCEL SESSION */}

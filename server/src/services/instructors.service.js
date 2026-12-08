@@ -1,6 +1,7 @@
 import { prisma } from '../config/prisma.js';
 import { ApiError } from '../middlewares/errorHandler.js';
 import { logAudit } from '../utils/auditLogger.js';
+import { canAccessBranch, getBranchScope } from '../utils/branchAccess.js';
 import { hashPassword } from '../utils/password.js';
 import { normalizeEgyptianPhone } from '../utils/phone.js';
 import { normalizeEmail } from '../utils/email.js';
@@ -13,10 +14,20 @@ const SAFE_USER_SELECT = {
     username: true,
     role: true,
     isActive: true,
+    branches: { select: { branchId: true } },
 };
 
 const INSTRUCTOR_INCLUDE = {
     user: { select: SAFE_USER_SELECT },
+    courses: {
+        select: {
+            groups: {
+                select: {
+                    room: { select: { branchId: true } },
+                },
+            },
+        },
+    },
     _count: { select: { courses: true } },
 };
 
@@ -32,11 +43,25 @@ function parseBooleanFlag(value) {
 
 function sanitizeInstructor(instructor, viewer = null) {
     if (!instructor) return null;
-    const canSeePay =
-        !viewer ||
-        viewer.role === 'ADMIN' ||
-        viewer.role === 'BRANCH_MANAGER' ||
-        (viewer.role === 'INSTRUCTOR' && viewer.id === instructor.userId);
+    const isAdminOrManager = !viewer || viewer.role === 'ADMIN' || viewer.role === 'BRANCH_MANAGER';
+    const isSelf = Boolean(viewer && viewer.id === instructor.userId);
+    const canSeePay = isAdminOrManager || (viewer.role === 'INSTRUCTOR' && isSelf);
+    const canSeeContact = isAdminOrManager || viewer?.role === 'SECRETARY' || isSelf;
+
+    const safeUser = instructor.user
+        ? {
+              id: instructor.user.id,
+              name: instructor.user.name,
+              role: instructor.user.role,
+              isActive: instructor.user.isActive,
+              ...(canSeeContact
+                  ? {
+                        phone: instructor.user.phone,
+                        username: instructor.user.username,
+                    }
+                  : {}),
+          }
+        : null;
 
     const base = {
         id: instructor.id,
@@ -46,7 +71,7 @@ function sanitizeInstructor(instructor, viewer = null) {
         isActive: instructor.isActive,
         createdAt: instructor.createdAt,
         updatedAt: instructor.updatedAt,
-        user: instructor.user || null,
+        user: safeUser,
         _count: instructor._count,
     };
 
@@ -58,22 +83,64 @@ function sanitizeInstructor(instructor, viewer = null) {
     return base;
 }
 
+function getInstructorBranchIds(instructor) {
+    const ids = new Set();
+    for (const ub of instructor?.user?.branches || []) {
+        if (ub.branchId) ids.add(String(ub.branchId));
+    }
+    for (const c of instructor?.courses || []) {
+        for (const g of c?.groups || []) {
+            if (g?.room?.branchId) ids.add(String(g.room.branchId));
+        }
+    }
+    return [...ids];
+}
+
+function assertManagerBranchAccessToInstructor(actor, instructor) {
+    if (!actor || actor.role === 'ADMIN') return;
+    const branchIds = getInstructorBranchIds(instructor);
+    if (branchIds.length === 0 || !branchIds.some((bid) => canAccessBranch(actor, bid))) {
+        throw new ApiError(403, 'لا يمكنك الوصول لبيانات هذا المدرس', 'BRANCH_FORBIDDEN');
+    }
+}
+
 export async function listInstructors(user, query = {}) {
     const { page, limit, skip } = parsePagination(query);
     const search = String(query.search || '').trim();
 
     const where = {};
+    const andFilters = [];
     if (query.isActive !== undefined) where.isActive = parseBooleanFlag(query.isActive);
     if (query.subject) {
         where.subject = { contains: String(query.subject).trim(), mode: 'insensitive' };
     }
     if (search) {
-        where.OR = [
-            { subject: { contains: search, mode: 'insensitive' } },
-            { user: { name: { contains: search, mode: 'insensitive' } } },
-            { user: { phone: { contains: search } } },
-        ];
+        andFilters.push({
+            OR: [
+                { subject: { contains: search, mode: 'insensitive' } },
+                { user: { name: { contains: search, mode: 'insensitive' } } },
+                ...(user?.role !== 'INSTRUCTOR' ? [{ user: { phone: { contains: search } } }] : []),
+            ],
+        });
     }
+
+    const branchScope = getBranchScope(user);
+    if (branchScope !== null && user?.role !== 'INSTRUCTOR') {
+        andFilters.push({
+            OR: [
+                { user: { branches: { some: { branchId: { in: branchScope } } } } },
+                {
+                    courses: {
+                        some: { groups: { some: { room: { branchId: { in: branchScope } } } } },
+                    },
+                },
+            ],
+        });
+    } else if (user?.role === 'INSTRUCTOR') {
+        where.userId = user.id;
+    }
+
+    if (andFilters.length > 0) where.AND = andFilters;
 
     const [total, items] = await Promise.all([
         prisma.instructor.count({ where }),
@@ -110,8 +177,18 @@ export async function createInstructor(actor, data, { ipAddress = null } = {}) {
                 'INVALID_USER_ROLE',
             );
         }
+        if (existingUser.isActive === false) {
+            throw new ApiError(400, 'حساب المستخدم غير نشط', 'USER_INACTIVE');
+        }
         if (existingUser.instructorProfile) {
             throw new ApiError(409, 'يوجد ملف مدرس مرتبط بهذا الحساب بالفعل', 'DUPLICATE_ENTRY');
+        }
+        if (actor?.role === 'BRANCH_MANAGER') {
+            const actorScope = getBranchScope(actor) || [];
+            const userBranchIds = (existingUser.branches || []).map((b) => String(b.branchId));
+            if (!userBranchIds.some((bid) => actorScope.includes(bid))) {
+                throw new ApiError(403, 'لا يمكنك الوصول لبيانات هذا المدرس', 'BRANCH_FORBIDDEN');
+            }
         }
 
         created = await prisma.instructor.create({
@@ -145,6 +222,9 @@ export async function createInstructor(actor, data, { ipAddress = null } = {}) {
 
         const passwordHash = await hashPassword(data.password);
 
+        const actorBranchScope =
+            actor?.role === 'BRANCH_MANAGER' ? getBranchScope(actor) || [] : [];
+
         created = await prisma.$transaction(async (tx) => {
             const user = await tx.user.create({
                 data: {
@@ -154,6 +234,13 @@ export async function createInstructor(actor, data, { ipAddress = null } = {}) {
                     passwordHash,
                     role: 'INSTRUCTOR',
                     isActive: data.isActive ?? true,
+                    ...(actorBranchScope.length > 0
+                        ? {
+                              branches: {
+                                  create: actorBranchScope.map((branchId) => ({ branchId })),
+                              },
+                          }
+                        : {}),
                 },
             });
 
@@ -190,6 +277,23 @@ export async function updateInstructor(actor, id, data, { ipAddress = null } = {
         include: INSTRUCTOR_INCLUDE,
     });
     if (!before) throw NOT_FOUND();
+
+    assertManagerBranchAccessToInstructor(actor, before);
+
+    if (
+        actor?.role === 'BRANCH_MANAGER' &&
+        (data.phone !== undefined || data.username !== undefined || data.isActive !== undefined)
+    ) {
+        const instructorBranches = getInstructorBranchIds(before);
+        const worksInOtherBranch = instructorBranches.some((bid) => !canAccessBranch(actor, bid));
+        if (worksInOtherBranch) {
+            throw new ApiError(
+                403,
+                'تعديل بيانات الدخول أو تعطيل مدرس مشترك بين عدة فروع مقتصر على مدير النظام',
+                'FORBIDDEN',
+            );
+        }
+    }
 
     const effectivePayType = data.payType ?? before.payType;
     const effectivePayValue =
