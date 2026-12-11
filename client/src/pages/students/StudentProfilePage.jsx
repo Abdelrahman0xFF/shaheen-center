@@ -1,20 +1,26 @@
 import {
+    AlertCircle,
     ArrowLeftRight,
     BookOpen,
     CheckCircle2,
+    Clock,
     CreditCard,
     Edit,
+    FileText,
     MessageSquare,
     Plus,
     QrCode,
     RefreshCw,
     User,
+    XCircle,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import api from '../../api/client';
+import { getStudentAttendanceSummary } from '../../api/attendance';
 import { Badge, Button, Card, EmptyState, PageHeader } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
+import { safeSubmissionMessage } from '../../utils/submission';
 import { EnrollModal } from './components/EnrollModal';
 import { QrCardPrint } from './components/QrCardPrint';
 import { StudentFormModal } from './components/StudentFormModal';
@@ -26,6 +32,8 @@ const TABS = [
     { id: 'payments', label: 'المدفوعات', icon: CreditCard },
     { id: 'messages', label: 'الرسائل', icon: MessageSquare },
 ];
+
+const INSTRUCTOR_RESTRICTED_TAB_IDS = new Set(['payments', 'messages']);
 
 const ACADEMIC_YEAR_LABELS = {
     '1_PREP': 'الأول الإعدادي',
@@ -42,9 +50,266 @@ const ENROLLMENT_STATUS_BADGE = {
     ENDED: { variant: 'neutral', label: 'منتهي' },
 };
 
+const ATTENDANCE_COUNT_ITEMS = [
+    {
+        key: 'present',
+        label: 'حاضر',
+        icon: CheckCircle2,
+        tone: 'text-status-paid-text',
+    },
+    {
+        key: 'late',
+        label: 'متأخر',
+        icon: Clock,
+        tone: 'text-status-late-text',
+    },
+    {
+        key: 'absent',
+        label: 'غائب',
+        icon: XCircle,
+        tone: 'text-status-due-text',
+    },
+    {
+        key: 'excused',
+        label: 'بعذر',
+        icon: FileText,
+        tone: 'text-status-info-text',
+    },
+];
+
+const MONTH_LABELS = [
+    'يناير',
+    'فبراير',
+    'مارس',
+    'أبريل',
+    'مايو',
+    'يونيو',
+    'يوليو',
+    'أغسطس',
+    'سبتمبر',
+    'أكتوبر',
+    'نوفمبر',
+    'ديسمبر',
+];
+
+function formatAttendancePercentage(value) {
+    if (value === null || value === undefined) return 'غير متاح';
+    return `${value}%`;
+}
+
+function formatAttendanceMonth(value) {
+    const [year, month] = String(value || '').split('-');
+    const monthLabel = MONTH_LABELS[Number(month) - 1];
+    return monthLabel && year ? `${monthLabel} ${year}` : value || '—';
+}
+
+function AttendanceCounts({ counts }) {
+    return (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {ATTENDANCE_COUNT_ITEMS.map(({ key, label, icon: Icon, tone }) => {
+                const value = counts?.[key] ?? 0;
+                return (
+                    <div
+                        key={key}
+                        role="group"
+                        aria-label={`${label}: ${value}`}
+                        className="rounded-xl border border-surface-border bg-surface-card p-3"
+                    >
+                        <div className={`flex items-center gap-2 text-sm font-semibold ${tone}`}>
+                            <Icon className="h-4 w-4" aria-hidden="true" />
+                            <span>{label}</span>
+                        </div>
+                        <p className="mt-1 text-xl font-extrabold tabular-nums text-ink-900">
+                            {value}
+                        </p>
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
+function AttendanceMonthList({ months }) {
+    if (!months?.length) {
+        return <p className="text-sm text-ink-600">لا توجد بيانات شهرية.</p>;
+    }
+
+    return (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {months.map((month) => (
+                <div key={month.month} className="rounded-xl border border-surface-border p-3">
+                    <div className="flex items-center justify-between gap-2">
+                        <p className="font-semibold text-ink-900">
+                            {formatAttendanceMonth(month.month)}
+                        </p>
+                        <p className="text-lg font-extrabold tabular-nums text-brand-700">
+                            {formatAttendancePercentage(month.attendancePercentage)}
+                        </p>
+                    </div>
+                    <p className="mt-1 text-xs text-ink-600">
+                        إجمالي {month.total ?? 0} • محتسبة {month.considered ?? 0} • حاضر{' '}
+                        {month.present ?? 0} • متأخر {month.late ?? 0} • غائب {month.absent ?? 0} •
+                        بعذر {month.excused ?? 0}
+                    </p>
+                </div>
+            ))}
+        </div>
+    );
+}
+
+function CourseAttendanceCard({ courseSummary }) {
+    const overall = courseSummary?.overall || {};
+    const subject = courseSummary?.course?.subject || 'كورس';
+    const academicYear = courseSummary?.course?.academicYear;
+
+    return (
+        <div
+            role="group"
+            aria-label={`ملخص كورس ${subject}`}
+            className="space-y-3 rounded-xl border border-surface-border p-4"
+        >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h4 className="font-bold text-ink-900">{subject}</h4>
+                    <p className="text-xs text-ink-600">
+                        {ACADEMIC_YEAR_LABELS[academicYear] || academicYear || '—'}
+                    </p>
+                </div>
+                <div className="text-end">
+                    <p className="text-xs font-semibold text-ink-600">نسبة الحضور</p>
+                    <p className="text-2xl font-extrabold tabular-nums text-brand-700">
+                        {formatAttendancePercentage(overall.attendancePercentage)}
+                    </p>
+                </div>
+            </div>
+
+            <p className="text-sm text-ink-600">
+                إجمالي {overall.total ?? 0} • محتسبة {overall.considered ?? 0} • حاضر{' '}
+                {overall.present ?? 0} • متأخر {overall.late ?? 0} • غائب {overall.absent ?? 0} •
+                بعذر {overall.excused ?? 0}
+            </p>
+
+            <div>
+                <h5 className="mb-2 text-sm font-bold text-ink-900">حسب الشهر</h5>
+                <AttendanceMonthList months={courseSummary?.byMonth} />
+            </div>
+        </div>
+    );
+}
+
+function AttendanceSummarySection({ summary, loading, error, onRetry }) {
+    if (loading) {
+        return (
+            <Card>
+                <div
+                    role="status"
+                    className="rounded-lg bg-surface-muted px-4 py-8 text-center text-sm text-ink-600"
+                >
+                    جارٍ تحميل ملخص الحضور...
+                </div>
+            </Card>
+        );
+    }
+
+    if (error) {
+        return (
+            <Card className="space-y-3">
+                <div className="flex items-start gap-2 rounded-lg bg-status-due-bg px-4 py-3">
+                    <AlertCircle
+                        className="mt-0.5 h-5 w-5 shrink-0 text-status-due-text"
+                        aria-hidden="true"
+                    />
+                    <p role="alert" className="text-sm font-medium text-status-due-text">
+                        {error}
+                    </p>
+                </div>
+                <Button variant="secondary" size="sm" onClick={onRetry}>
+                    إعادة المحاولة
+                </Button>
+            </Card>
+        );
+    }
+
+    if (!summary) return null;
+
+    const overall = summary.overall || {};
+    const hasData = (overall.total ?? 0) > 0 || (summary.byCourse?.length ?? 0) > 0;
+
+    if (!hasData) {
+        return (
+            <Card>
+                <EmptyState
+                    icon={CheckCircle2}
+                    title="لا توجد بيانات حضور محسوبة"
+                    description="لا توجد جلسات مغلقة ومعالجة لاحتساب نسبة الحضور بعد."
+                />
+            </Card>
+        );
+    }
+
+    const percentageLabel = formatAttendancePercentage(overall.attendancePercentage);
+    const percentageUnavailable = percentageLabel === 'غير متاح';
+
+    return (
+        <Card className="space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <h3 className="text-base font-bold text-ink-900">ملخص الحضور</h3>
+                    <p className="mt-0.5 text-sm text-ink-600">
+                        يُحسب من الجلسات المغلقة والمعالجة فقط.
+                    </p>
+                </div>
+                <div className="rounded-2xl bg-brand-50 px-5 py-4 text-center ring-1 ring-brand-100">
+                    <p className="text-xs font-semibold text-brand-700">نسبة الحضور الإجمالية</p>
+                    <p
+                        className={`mt-1 font-extrabold tabular-nums ${
+                            percentageUnavailable
+                                ? 'text-2xl text-ink-700'
+                                : 'text-4xl text-brand-800'
+                        }`}
+                    >
+                        {percentageLabel}
+                    </p>
+                    <p className="mt-1 text-xs text-brand-700">
+                        {overall.considered
+                            ? `${overall.considered} جلسة محتسبة`
+                            : 'لا توجد جلسات محتسبة'}
+                    </p>
+                </div>
+            </div>
+
+            <AttendanceCounts counts={overall} />
+
+            <p className="text-sm text-ink-600">
+                إجمالي السجلات: {overall.total ?? 0} • الجلسات المحتسبة: {overall.considered ?? 0}
+            </p>
+
+            <div>
+                <h4 className="mb-2 text-sm font-bold text-ink-900">النسب الشهرية الإجمالية</h4>
+                <AttendanceMonthList months={summary.byMonth} />
+            </div>
+
+            <div className="space-y-3 border-t border-surface-border pt-4">
+                <h4 className="text-sm font-bold text-ink-900">حسب الكورس</h4>
+                {summary.byCourse?.length ? (
+                    summary.byCourse.map((courseSummary) => (
+                        <CourseAttendanceCard
+                            key={courseSummary.course?.id || courseSummary.course?.subject}
+                            courseSummary={courseSummary}
+                        />
+                    ))
+                ) : (
+                    <p className="text-sm text-ink-600">لا توجد بيانات حضور لكورسات.</p>
+                )}
+            </div>
+        </Card>
+    );
+}
+
 export function StudentProfilePage() {
     const { id } = useParams();
     const { user } = useAuth();
+    const isInstructor = user?.role === 'INSTRUCTOR';
     const [student, setStudent] = useState(null);
     const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState('info');
@@ -54,6 +319,12 @@ export function StudentProfilePage() {
     const [isEnrollOpen, setIsEnrollOpen] = useState(false);
     const [transferEnrollment, setTransferEnrollment] = useState(null);
     const [regenerating, setRegenerating] = useState(false);
+
+    const summaryRequestRef = useRef(0);
+    const [attendanceSummary, setAttendanceSummary] = useState(null);
+    const [summaryLoading, setSummaryLoading] = useState(false);
+    const [summaryError, setSummaryError] = useState('');
+    const [summaryReloadToken, setSummaryReloadToken] = useState(0);
 
     const fetchProfile = useCallback(async () => {
         setLoading(true);
@@ -71,6 +342,48 @@ export function StudentProfilePage() {
         fetchProfile();
     }, [fetchProfile]);
 
+    useEffect(() => {
+        if (!id) {
+            setAttendanceSummary(null);
+            setSummaryError('');
+            setSummaryLoading(false);
+            return undefined;
+        }
+
+        const requestId = ++summaryRequestRef.current;
+        setAttendanceSummary(null);
+        setSummaryError('');
+        setSummaryLoading(true);
+
+        (async () => {
+            try {
+                const response = await getStudentAttendanceSummary(id);
+                if (requestId !== summaryRequestRef.current) return;
+                setAttendanceSummary(response?.data || null);
+            } catch (error) {
+                if (requestId !== summaryRequestRef.current) return;
+                setAttendanceSummary(null);
+                setSummaryError(safeSubmissionMessage(error, 'تعذر جلب ملخص الحضور'));
+            } finally {
+                if (requestId === summaryRequestRef.current) {
+                    setSummaryLoading(false);
+                }
+            }
+        })();
+
+        return () => {
+            if (summaryRequestRef.current === requestId) {
+                summaryRequestRef.current += 1;
+            }
+        };
+    }, [id, summaryReloadToken]);
+
+    useEffect(() => {
+        if (isInstructor && INSTRUCTOR_RESTRICTED_TAB_IDS.has(activeTab)) {
+            setActiveTab('info');
+        }
+    }, [activeTab, isInstructor]);
+
     async function handleRegenerateQr() {
         setRegenerating(true);
         try {
@@ -79,6 +392,10 @@ export function StudentProfilePage() {
         } finally {
             setRegenerating(false);
         }
+    }
+
+    function handleRetryAttendanceSummary() {
+        setSummaryReloadToken((current) => current + 1);
     }
 
     if (loading) {
@@ -100,6 +417,9 @@ export function StudentProfilePage() {
     }
 
     const canManage = ['ADMIN', 'BRANCH_MANAGER', 'SECRETARY'].includes(user?.role);
+    const visibleTabs = isInstructor
+        ? TABS.filter((tab) => !INSTRUCTOR_RESTRICTED_TAB_IDS.has(tab.id))
+        : TABS;
 
     return (
         <div className="space-y-6">
@@ -131,7 +451,7 @@ export function StudentProfilePage() {
             />
 
             <div className="flex flex-wrap gap-2 border-b border-surface-border pb-2">
-                {TABS.map((tab) => {
+                {visibleTabs.map((tab) => {
                     const Icon = tab.icon;
                     const isActive = activeTab === tab.id;
                     return (
@@ -165,13 +485,15 @@ export function StudentProfilePage() {
                                 {student.phone}
                             </div>
                         </div>
-                        <div>
-                            <div className="text-xs text-ink-500">ولي الأمر</div>
-                            <div className="mt-1 font-semibold text-ink-900">
-                                {student.parent?.name || 'غير مسجل'} (
-                                <span dir="ltr">{student.parentPhone}</span>)
+                        {!isInstructor && (
+                            <div>
+                                <div className="text-xs text-ink-500">ولي الأمر</div>
+                                <div className="mt-1 font-semibold text-ink-900">
+                                    {student.parent?.name || 'غير مسجل'} (
+                                    <span dir="ltr">{student.parentPhone}</span>)
+                                </div>
                             </div>
-                        </div>
+                        )}
                         <div>
                             <div className="text-xs text-ink-500">الفرع والسنة الدراسية</div>
                             <div className="mt-1 font-semibold text-ink-900">
@@ -265,43 +587,54 @@ export function StudentProfilePage() {
             )}
 
             {activeTab === 'attendance' && (
-                <Card>
-                    {student.attendances?.length ? (
-                        <div className="space-y-2">
-                            {student.attendances.map((att) => (
-                                <div
-                                    key={att.id}
-                                    className="flex items-center justify-between rounded-xl border border-surface-border p-3"
-                                >
-                                    <div>
-                                        <div className="font-medium text-text-primary">
-                                            {att.session?.group?.name || 'حصة'}
-                                        </div>
-                                        <div className="text-xs text-ink-500">
-                                            {new Date(
-                                                att.scannedAt || att.createdAt,
-                                            ).toLocaleString('ar-EG', {
-                                                timeZone: 'Africa/Cairo',
-                                            })}
-                                        </div>
-                                    </div>
-                                    <Badge variant={att.status === 'PRESENT' ? 'paid' : 'late'}>
-                                        {att.status === 'PRESENT' ? 'حاضر' : att.status}
-                                    </Badge>
-                                </div>
-                            ))}
-                        </div>
-                    ) : (
-                        <EmptyState
-                            icon={CheckCircle2}
-                            title="لا يوجد سجل حضور"
-                            description="لم يتم تسجيل حضور لهذا الطالب بعد."
+                <div className="space-y-4">
+                    <div role="region" aria-label="ملخص حضور الطالب">
+                        <AttendanceSummarySection
+                            summary={attendanceSummary}
+                            loading={summaryLoading}
+                            error={summaryError}
+                            onRetry={handleRetryAttendanceSummary}
                         />
-                    )}
-                </Card>
+                    </div>
+
+                    <Card>
+                        {student.attendances?.length ? (
+                            <div className="space-y-2">
+                                {student.attendances.map((att) => (
+                                    <div
+                                        key={att.id}
+                                        className="flex items-center justify-between rounded-xl border border-surface-border p-3"
+                                    >
+                                        <div>
+                                            <div className="font-medium text-text-primary">
+                                                {att.session?.group?.name || 'حصة'}
+                                            </div>
+                                            <div className="text-xs text-ink-500">
+                                                {new Date(
+                                                    att.scannedAt || att.createdAt,
+                                                ).toLocaleString('ar-EG', {
+                                                    timeZone: 'Africa/Cairo',
+                                                })}
+                                            </div>
+                                        </div>
+                                        <Badge variant={att.status === 'PRESENT' ? 'paid' : 'late'}>
+                                            {att.status === 'PRESENT' ? 'حاضر' : att.status}
+                                        </Badge>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <EmptyState
+                                icon={CheckCircle2}
+                                title="لا يوجد سجل حضور"
+                                description="لم يتم تسجيل حضور لهذا الطالب بعد."
+                            />
+                        )}
+                    </Card>
+                </div>
             )}
 
-            {activeTab === 'payments' && (
+            {!isInstructor && activeTab === 'payments' && (
                 <Card>
                     {student.payments?.length ? (
                         <div className="space-y-2">
@@ -336,7 +669,7 @@ export function StudentProfilePage() {
                 </Card>
             )}
 
-            {activeTab === 'messages' && (
+            {!isInstructor && activeTab === 'messages' && (
                 <Card>
                     {student.notifications?.length ? (
                         <div className="space-y-2">
