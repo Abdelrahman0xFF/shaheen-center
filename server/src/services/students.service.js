@@ -1,6 +1,7 @@
 import { prisma } from '../config/prisma.js';
 import { ApiError } from '../middlewares/errorHandler.js';
 import { logAudit } from '../utils/auditLogger.js';
+import { applyAccessFilter } from '../utils/branchAccess.js';
 import {
     createBlindIndex,
     decryptSensitive,
@@ -34,6 +35,26 @@ function sanitizeStudentForRole(student, role, { decryptNationalId = false } = {
         nationalIdImageUrl,
         nationalId:
             decryptNationalId && nationalIdEncrypted ? decryptSensitive(nationalIdEncrypted) : null,
+    };
+}
+
+const INSTRUCTOR_STUDENT_LIST_SELECT = {
+    id: true,
+    name: true,
+    phone: true,
+    academicYear: true,
+    branch: { select: { name: true } },
+};
+
+function sanitizeInstructorStudentListItem(student) {
+    if (!student) return null;
+
+    return {
+        id: student.id,
+        name: student.name,
+        phone: student.phone,
+        academicYear: student.academicYear,
+        branch: student.branch ? { name: student.branch.name } : null,
     };
 }
 
@@ -113,17 +134,31 @@ export async function createStudent(data, user, branchScope) {
 export async function listStudents(query, user, branchScope) {
     const { page, limit, skip } = parsePagination(query);
     const search = query.search ? String(query.search).trim() : '';
+    const isInstructor = user.role === 'INSTRUCTOR';
 
     if (query.branchId) {
+        if (user.role === 'INSTRUCTOR') {
+            throw new ApiError(403, 'لا يمكن للمدرس تصفية الطلاب حسب الفرع', 'FORBIDDEN');
+        }
         assertBranchAccess(query.branchId, branchScope);
     }
 
-    const where = {
-        deletedAt: null,
-        ...(branchScope !== null ? { branchId: { in: branchScope } } : {}),
-        ...(query.branchId ? { branchId: query.branchId } : {}),
-        ...(query.academicYear ? { academicYear: query.academicYear } : {}),
-    };
+    // Keep the middleware-resolved branch scope authoritative for branch roles,
+    // even when this service is called directly in tests or by another service.
+    const branchScopeUser =
+        user.role === 'BRANCH_MANAGER' || user.role === 'SECRETARY'
+            ? { ...user, branchIds: branchScope ?? user.branchIds ?? [] }
+            : user;
+
+    const where = applyAccessFilter(
+        branchScopeUser,
+        {
+            deletedAt: null,
+            ...(query.branchId ? { branchId: query.branchId } : {}),
+            ...(query.academicYear ? { academicYear: query.academicYear } : {}),
+        },
+        'Student',
+    );
 
     if (search) {
         const normalizedPhone = normalizeEgyptianPhone(search);
@@ -151,14 +186,22 @@ export async function listStudents(query, user, branchScope) {
             skip,
             take: limit,
             orderBy: { createdAt: 'desc' },
-            include: {
-                branch: { select: { id: true, name: true } },
-                _count: { select: { enrollments: { where: { status: 'ACTIVE' } } } },
-            },
+            ...(isInstructor
+                ? { select: INSTRUCTOR_STUDENT_LIST_SELECT }
+                : {
+                      include: {
+                          branch: { select: { id: true, name: true } },
+                          _count: {
+                              select: { enrollments: { where: { status: 'ACTIVE' } } },
+                          },
+                      },
+                  }),
         }),
     ]);
 
-    const items = students.map((s) => sanitizeStudentForRole(s, user.role));
+    const items = isInstructor
+        ? students.map(sanitizeInstructorStudentListItem)
+        : students.map((s) => sanitizeStudentForRole(s, user.role));
 
     return {
         items,
@@ -166,7 +209,93 @@ export async function listStudents(query, user, branchScope) {
     };
 }
 
+function buildInstructorStudentProfileSelect(userId) {
+    const ownedCourse = { course: { instructor: { userId } } };
+
+    return {
+        id: true,
+        name: true,
+        phone: true,
+        academicYear: true,
+        photoUrl: true,
+        branch: { select: { id: true, name: true } },
+        enrollments: {
+            where: { group: ownedCourse },
+            orderBy: { createdAt: 'desc' },
+            select: {
+                id: true,
+                status: true,
+                startDate: true,
+                endDate: true,
+                createdAt: true,
+                group: {
+                    select: {
+                        id: true,
+                        name: true,
+                        course: {
+                            select: {
+                                id: true,
+                                subject: true,
+                                instructor: {
+                                    select: {
+                                        id: true,
+                                        user: { select: { id: true, name: true } },
+                                    },
+                                },
+                            },
+                        },
+                        room: { select: { id: true, name: true } },
+                    },
+                },
+            },
+        },
+        attendances: {
+            where: { session: { group: ownedCourse } },
+            orderBy: { createdAt: 'desc' },
+            take: 20,
+            select: {
+                id: true,
+                status: true,
+                scannedAt: true,
+                isManual: true,
+                manualReason: true,
+                createdAt: true,
+                session: {
+                    select: {
+                        id: true,
+                        date: true,
+                        startsAt: true,
+                        group: { select: { id: true, name: true } },
+                    },
+                },
+            },
+        },
+    };
+}
+
 export async function getStudentProfile(id, user, branchScope) {
+    if (user.role === 'INSTRUCTOR') {
+        const instructorStudent = await prisma.student.findFirst({
+            where: applyAccessFilter(user, { id, deletedAt: null }, 'Student'),
+            select: buildInstructorStudentProfileSelect(user.id),
+        });
+
+        if (!instructorStudent) {
+            const exists = await prisma.student.findFirst({
+                where: { id, deletedAt: null },
+                select: { id: true },
+            });
+
+            if (!exists) {
+                throw new ApiError(404, 'الطالب غير موجود', 'NOT_FOUND');
+            }
+
+            throw new ApiError(403, 'لا تملك صلاحية الوصول إلى هذا الطالب', 'FORBIDDEN');
+        }
+
+        return sanitizeStudentForRole(instructorStudent, user.role);
+    }
+
     const student = await prisma.student.findFirst({
         where: { id, deletedAt: null },
         include: {
