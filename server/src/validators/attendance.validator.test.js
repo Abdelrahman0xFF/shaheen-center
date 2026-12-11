@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { receptionSessionsQuerySchema, scanAttendanceSchema } from './attendance.validator.js';
+import {
+    manualAttendanceSchema,
+    receptionSessionsQuerySchema,
+    scanAttendanceSchema,
+    sessionIdParamSchema,
+    studentIdParamSchema,
+} from './attendance.validator.js';
 
 const validToken = 'A'.repeat(32);
 
@@ -61,6 +67,103 @@ describe('attendance.validator', () => {
                 sessionId: 'session-1',
                 qrToken: `${'A'.repeat(31)}${character}`,
             });
+
+            expect(result.success).toBe(false);
+        });
+    });
+
+    describe('manualAttendanceSchema', () => {
+        it('accepts valid IDs and trims a non-empty reason', () => {
+            const parsed = manualAttendanceSchema.parse({
+                sessionId: '  session-1  ',
+                studentId: '  student-1  ',
+                reason: '  الطالب نسي الكارت  ',
+            });
+
+            expect(parsed).toEqual({
+                sessionId: 'session-1',
+                studentId: 'student-1',
+                reason: 'الطالب نسي الكارت',
+            });
+        });
+
+        it.each([undefined, null, '', '   '])('rejects the empty reason %s', (reason) => {
+            const result = manualAttendanceSchema.safeParse({
+                sessionId: 'session-1',
+                studentId: 'student-1',
+                reason,
+            });
+
+            expect(result.success).toBe(false);
+        });
+
+        it('rejects a reason longer than 500 characters', () => {
+            const result = manualAttendanceSchema.safeParse({
+                sessionId: 'session-1',
+                studentId: 'student-1',
+                reason: 'س'.repeat(501),
+            });
+
+            expect(result.success).toBe(false);
+        });
+
+        it.each([
+            [{ studentId: 'student-1', reason: 'سبب' }, 'sessionId'],
+            [{ sessionId: 'session-1', reason: 'سبب' }, 'studentId'],
+            [{ sessionId: '   ', studentId: 'student-1', reason: 'سبب' }, 'sessionId'],
+            [{ sessionId: 'session-1', studentId: '   ', reason: 'سبب' }, 'studentId'],
+        ])('rejects missing or blank IDs: %j', (payload) => {
+            const result = manualAttendanceSchema.safeParse(payload);
+
+            expect(result.success).toBe(false);
+        });
+
+        it('rejects IDs longer than 64 characters', () => {
+            const result = manualAttendanceSchema.safeParse({
+                sessionId: 's'.repeat(65),
+                studentId: 'student-1',
+                reason: 'سبب',
+            });
+
+            expect(result.success).toBe(false);
+        });
+    });
+
+    describe('sessionIdParamSchema', () => {
+        it('accepts and trims a valid session id', () => {
+            const parsed = sessionIdParamSchema.parse({ sessionId: '  session-1  ' });
+
+            expect(parsed).toEqual({ sessionId: 'session-1' });
+        });
+
+        it.each([undefined, '', '   '])('rejects the blank session id %s', (sessionId) => {
+            const result = sessionIdParamSchema.safeParse({ sessionId });
+
+            expect(result.success).toBe(false);
+        });
+
+        it('rejects a session id longer than 64 characters', () => {
+            const result = sessionIdParamSchema.safeParse({ sessionId: 's'.repeat(65) });
+
+            expect(result.success).toBe(false);
+        });
+    });
+
+    describe('studentIdParamSchema', () => {
+        it('accepts and trims a valid student id', () => {
+            const parsed = studentIdParamSchema.parse({ studentId: '  student-1  ' });
+
+            expect(parsed).toEqual({ studentId: 'student-1' });
+        });
+
+        it.each([undefined, '', '   '])('rejects the blank student id %s', (studentId) => {
+            const result = studentIdParamSchema.safeParse({ studentId });
+
+            expect(result.success).toBe(false);
+        });
+
+        it('rejects a student id longer than 64 characters', () => {
+            const result = studentIdParamSchema.safeParse({ studentId: 's'.repeat(65) });
 
             expect(result.success).toBe(false);
         });

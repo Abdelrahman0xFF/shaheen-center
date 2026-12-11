@@ -11,6 +11,24 @@ export const scanAttendanceSchema = z.object({
         .regex(/^[A-Za-z0-9_-]{32}$/, 'كود QR غير صالح'),
 });
 
+export const manualAttendanceSchema = z.object({
+    sessionId: z.string().trim().min(1, 'معرف الحصة مطلوب').max(64, 'معرف الحصة غير صالح'),
+    studentId: z.string().trim().min(1, 'معرف الطالب مطلوب').max(64, 'معرف الطالب غير صالح'),
+    reason: z
+        .string()
+        .trim()
+        .min(1, 'سبب التحضير اليدوي مطلوب')
+        .max(500, 'سبب التحضير اليدوي طويل جداً'),
+});
+
+export const sessionIdParamSchema = z.object({
+    sessionId: z.string().trim().min(1, 'معرف الحصة مطلوب').max(64, 'معرف الحصة غير صالح'),
+});
+
+export const studentIdParamSchema = z.object({
+    studentId: z.string().trim().min(1, 'معرف الطالب مطلوب').max(64, 'معرف الطالب غير صالح'),
+});
+
 export const receptionSessionsQuerySchema = z.object({
     date: z
         .string()
