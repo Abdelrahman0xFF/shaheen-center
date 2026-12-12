@@ -1,12 +1,18 @@
-import { configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     listReceptionSessions,
     markManualAttendance,
     scanAttendance,
     searchStudentsForAttendance,
 } from '../../api/attendance';
+import {
+    emitScanFeedback,
+    getScanSoundEnabled,
+    isScanSoundSupported,
+    setScanSoundEnabled,
+} from '../../utils/scanFeedback';
 import { ReceptionPage } from './ReceptionPage';
 
 vi.mock('../../api/attendance', () => ({
@@ -16,7 +22,55 @@ vi.mock('../../api/attendance', () => ({
     searchStudentsForAttendance: vi.fn(),
 }));
 
+vi.mock('../../utils/scanFeedback', () => ({
+    emitScanFeedback: vi.fn(),
+    getScanSoundEnabled: vi.fn(() => true),
+    isScanSoundSupported: vi.fn(() => true),
+    setScanSoundEnabled: vi.fn(),
+}));
+
+vi.mock('./components/CameraQrScanner', async () => {
+    const { createElement } = await import('react');
+
+    return {
+        CameraQrScanner: ({ onToken, onClose }) => {
+            globalThis.__cameraOnToken = onToken;
+
+            return createElement(
+                'div',
+                { 'data-testid': 'camera-scanner' },
+                createElement('p', null, 'كاميرا تجريبية'),
+                createElement(
+                    'button',
+                    {
+                        type: 'button',
+                        onClick: () => onToken('A'.repeat(32)),
+                    },
+                    'محاكاة مسح الكاميرا',
+                ),
+                createElement(
+                    'button',
+                    {
+                        type: 'button',
+                        onClick: () => onToken('B'.repeat(32)),
+                    },
+                    'محاكاة مسح آخر',
+                ),
+                createElement(
+                    'button',
+                    { type: 'button', onClick: onClose },
+                    'إغلاق معاينة الكاميرا',
+                ),
+            );
+        },
+    };
+});
+
 configure({ asyncUtilTimeout: 3000 });
+
+afterEach(() => {
+    delete globalThis.__cameraOnToken;
+});
 
 const SESSION = {
     id: 'sess-1',
@@ -95,6 +149,7 @@ function renderPage() {
 async function renderLoadedPage() {
     renderPage();
     await screen.findAllByText('مجموعة الصف الثالث');
+    await act(async () => {});
 }
 
 describe('ReceptionPage', () => {
@@ -103,6 +158,8 @@ describe('ReceptionPage', () => {
         scanAttendance.mockReset();
         markManualAttendance.mockReset();
         searchStudentsForAttendance.mockReset();
+        getScanSoundEnabled.mockReturnValue(true);
+        isScanSoundSupported.mockReturnValue(true);
     });
 
     it("loads today's sessions and auto-selects the first one", async () => {
@@ -181,11 +238,14 @@ describe('ReceptionPage', () => {
         });
 
         expect(await screen.findByText('أحمد محمود')).toBeInTheDocument();
-        expect(screen.getByText('الثالث الثانوي')).toBeInTheDocument();
+        expect(screen.getByText('الرياضيات')).toBeInTheDocument();
+        expect(screen.getByText('قاعة 1')).toBeInTheDocument();
         expect(screen.getByText('حاضر')).toBeInTheDocument();
-        expect(screen.getByText('مدفوع')).toBeInTheDocument();
+        expect(screen.queryByText('الثالث الثانوي')).not.toBeInTheDocument();
+        expect(screen.queryByText('مدفوع')).not.toBeInTheDocument();
         expect(screen.queryByText('01012345678')).not.toBeInTheDocument();
         expect(screen.queryByText('01099999999')).not.toBeInTheDocument();
+        expect(emitScanFeedback).toHaveBeenCalledWith('success', { soundEnabled: true });
         expect(input).toHaveValue('');
         await waitFor(() => expect(input).toHaveFocus());
     });
@@ -218,7 +278,8 @@ describe('ReceptionPage', () => {
         expect(await screen.findByText('تم تسجيل الحضور مسبقاً')).toBeInTheDocument();
         expect(screen.getByText('أحمد محمود')).toBeInTheDocument();
         expect(screen.getByText('الحالة السابقة:')).toBeInTheDocument();
-        expect(screen.getByText('حاضر')).toBeInTheDocument();
+        expect(screen.getAllByText('حاضر').length).toBeGreaterThan(0);
+        expect(emitScanFeedback).toHaveBeenCalledWith('error', { soundEnabled: true });
         expect(screen.queryByText('انتهى وقت تسجيل الحضور.')).not.toBeInTheDocument();
         expect(input).toHaveValue('');
     });
@@ -384,6 +445,43 @@ describe('ReceptionPage', () => {
         expect(screen.queryByText('انتهى وقت تسجيل الحضور.')).not.toBeInTheDocument();
     });
 
+    it('keeps INVALID_QR distinct from STUDENT_NOT_ENROLLED', async () => {
+        scanAttendance.mockRejectedValue({
+            response: {
+                status: 409,
+                data: {
+                    error: {
+                        code: 'STUDENT_NOT_ENROLLED',
+                        message: 'الطالب غير مسجل في مجموعة هذه الحصة',
+                    },
+                },
+            },
+        });
+
+        await renderLoadedPage();
+        const input = screen.getByLabelText(/امسح كارت الطالب أو الصق رمز QR/);
+        fireEvent.change(input, { target: { value: TOKEN } });
+        fireEvent.click(screen.getByRole('button', { name: 'تسجيل الحضور' }));
+
+        expect(await screen.findByText('الطالب غير مسجل في هذه المجموعة')).toBeInTheDocument();
+        expect(screen.getByText('الطالب غير مسجل في مجموعة هذه الحصة')).toBeInTheDocument();
+        expect(screen.queryByText('كارت الطالب غير صالح')).not.toBeInTheDocument();
+    });
+
+    it('toggles and persists the scan sound preference', async () => {
+        await renderLoadedPage();
+
+        fireEvent.click(screen.getByRole('button', { name: 'الصوت مفعّل' }));
+
+        expect(setScanSoundEnabled).toHaveBeenCalledWith(false);
+        expect(screen.getByRole('button', { name: 'الصوت مكتوم' })).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'الصوت مكتوم' }));
+
+        expect(setScanSoundEnabled).toHaveBeenLastCalledWith(true);
+        expect(screen.getByRole('button', { name: 'الصوت مفعّل' })).toBeInTheDocument();
+    });
+
     it('keeps the scanner usable after a failed scan', async () => {
         scanAttendance
             .mockRejectedValueOnce({
@@ -451,6 +549,124 @@ describe('ReceptionPage', () => {
         });
     });
 
+    it('submits camera scans without moving focus and keeps the camera open', async () => {
+        scanAttendance.mockResolvedValue({
+            data: {
+                student: STUDENT,
+                session: SESSION,
+                attendance: ATTENDANCE,
+                subscriptionStatus: null,
+            },
+        });
+
+        await renderLoadedPage();
+        const input = screen.getByLabelText(/امسح كارت الطالب أو الصق رمز QR/);
+        input.blur();
+        expect(input).not.toHaveFocus();
+
+        fireEvent.click(screen.getByRole('button', { name: 'تشغيل الكاميرا' }));
+        expect(await screen.findByTestId('camera-scanner')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'محاكاة مسح الكاميرا' }));
+
+        await waitFor(() => {
+            expect(scanAttendance).toHaveBeenCalledWith({
+                sessionId: 'sess-1',
+                qrToken: TOKEN,
+            });
+        });
+
+        expect(await screen.findByText('أحمد محمود')).toBeInTheDocument();
+        expect(screen.getByTestId('camera-scanner')).toBeInTheDocument();
+        expect(input).not.toHaveFocus();
+        expect(input).toHaveValue('');
+    });
+
+    it('keeps camera mode open after a successful scan', async () => {
+        scanAttendance.mockResolvedValue({
+            data: {
+                student: STUDENT,
+                session: SESSION,
+                attendance: ATTENDANCE,
+                subscriptionStatus: null,
+            },
+        });
+
+        await renderLoadedPage();
+        fireEvent.click(screen.getByRole('button', { name: 'تشغيل الكاميرا' }));
+        await screen.findByTestId('camera-scanner');
+        fireEvent.click(screen.getByRole('button', { name: 'محاكاة مسح الكاميرا' }));
+
+        expect(await screen.findByText('أحمد محمود')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'إيقاف الكاميرا' })).toBeInTheDocument();
+        expect(screen.getByTestId('camera-scanner')).toBeInTheDocument();
+    });
+
+    it('ignores different camera tokens while a scan is pending', async () => {
+        const pending = deferred();
+        scanAttendance.mockReturnValue(pending.promise);
+
+        await renderLoadedPage();
+        fireEvent.click(screen.getByRole('button', { name: 'تشغيل الكاميرا' }));
+        await screen.findByTestId('camera-scanner');
+        fireEvent.click(screen.getByRole('button', { name: 'محاكاة مسح الكاميرا' }));
+
+        expect(scanAttendance).toHaveBeenCalledTimes(1);
+
+        fireEvent.click(screen.getByRole('button', { name: 'محاكاة مسح آخر' }));
+        expect(scanAttendance).toHaveBeenCalledTimes(1);
+
+        pending.resolve({
+            data: {
+                student: STUDENT,
+                session: SESSION,
+                attendance: ATTENDANCE,
+                subscriptionStatus: null,
+            },
+        });
+
+        expect(await screen.findByText('أحمد محمود')).toBeInTheDocument();
+    });
+
+    it('closes the camera and ignores stale detections after changing sessions', async () => {
+        listReceptionSessions.mockResolvedValue(sessionsEnvelope([SESSION, SESSION_2]));
+
+        await renderLoadedPage();
+        fireEvent.click(screen.getByRole('button', { name: 'تشغيل الكاميرا' }));
+        await screen.findByTestId('camera-scanner');
+        const staleOnToken = globalThis.__cameraOnToken;
+        expect(staleOnToken).toEqual(expect.any(Function));
+
+        fireEvent.click(screen.getByRole('button', { name: /مجموعة الصف الثاني/ }));
+
+        await waitFor(() => {
+            expect(screen.queryByTestId('camera-scanner')).not.toBeInTheDocument();
+        });
+
+        await act(async () => {
+            staleOnToken(TOKEN);
+        });
+
+        expect(scanAttendance).not.toHaveBeenCalled();
+    });
+
+    it('closes camera mode without submitting a stale detection', async () => {
+        await renderLoadedPage();
+        fireEvent.click(screen.getByRole('button', { name: 'تشغيل الكاميرا' }));
+        await screen.findByTestId('camera-scanner');
+        const staleOnToken = globalThis.__cameraOnToken;
+
+        fireEvent.click(screen.getByRole('button', { name: 'إغلاق معاينة الكاميرا' }));
+
+        expect(screen.queryByTestId('camera-scanner')).not.toBeInTheDocument();
+
+        await act(async () => {
+            staleOnToken(TOKEN);
+        });
+
+        expect(scanAttendance).not.toHaveBeenCalled();
+    });
+
     it('submits manual attendance and shows a success notice', async () => {
         searchStudentsForAttendance.mockResolvedValue({ data: [STUDENT] });
         markManualAttendance.mockResolvedValue({
@@ -496,6 +712,7 @@ describe('ReceptionPage', () => {
         await renderLoadedPage();
 
         expect(screen.getByLabelText(/امسح كارت الطالب أو الصق رمز QR/)).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'تشغيل الكاميرا' })).toBeDisabled();
         expect(screen.getByRole('button', { name: 'تحضير يدوي' })).toBeDisabled();
         expect(
             screen.getByText('هذه الحصة ملغاة أو مغلقة، ولا يمكن تسجيل حضور جديد فيها.'),

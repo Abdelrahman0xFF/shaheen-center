@@ -1,13 +1,14 @@
 import {
-    AlertCircle,
-    AlertTriangle,
     CalendarDays,
+    Camera,
+    CameraOff,
     CheckCircle2,
-    ClipboardCheck,
     RefreshCw,
     ScanLine,
     Search,
     UserCheck,
+    Volume2,
+    VolumeX,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -15,11 +16,18 @@ import { listReceptionSessions, scanAttendance } from '../../api/attendance';
 import { Badge, Button, Card, EmptyState, Input, PageHeader } from '../../components/ui';
 import { useSafeSubmit } from '../../hooks/useSafeSubmit';
 import { formatDateCairo, formatTimeCairo } from '../../utils/formatters';
+import {
+    emitScanFeedback,
+    getScanSoundEnabled,
+    isScanSoundSupported,
+    setScanSoundEnabled,
+} from '../../utils/scanFeedback';
 import { safeSubmissionMessage } from '../../utils/submission';
-import { formatAcademicYear } from './attendanceLabels';
+import { CameraQrScanner } from './components/CameraQrScanner';
 import { ManualAttendanceModal } from './components/ManualAttendanceModal';
+import { ScanResultOverlay } from './components/ScanResultOverlay';
+import { isValidQrToken, normalizeQrToken } from './qrToken';
 
-const QR_TOKEN_PATTERN = /^[A-Za-z0-9_-]{32}$/;
 const LOCKED_SESSION_STATUSES = new Set(['CANCELLED', 'CLOSED']);
 
 const SESSION_STATUS_META = {
@@ -29,44 +37,8 @@ const SESSION_STATUS_META = {
     CLOSED: { label: 'مغلقة', variant: 'neutral' },
 };
 
-const ATTENDANCE_STATUS_META = {
-    PRESENT: { label: 'حاضر', variant: 'paid' },
-    LATE: { label: 'متأخر', variant: 'late' },
-    ABSENT: { label: 'غائب', variant: 'due' },
-    EXCUSED: { label: 'بعذر', variant: 'info' },
-};
-
-const SUBSCRIPTION_STATUS_META = {
-    PAID: { label: 'مدفوع', variant: 'paid' },
-    DUE: { label: 'مستحق', variant: 'due' },
-    EXPIRED: { label: 'منتهي', variant: 'due' },
-};
-
-const SCAN_ERROR_TITLES = {
-    DUPLICATE_SCAN: 'تم تسجيل الحضور مسبقاً',
-    INVALID_QR: 'كارت الطالب غير صالح',
-    INVALID_TOKEN: 'رمز QR غير صالح',
-    SESSION_CLOSED: 'الحصة مغلقة',
-    SESSION_CANCELLED: 'الحصة ملغاة',
-    SESSION_LOCKED: 'الحصة غير متاحة للتسجيل',
-    SCAN_TOO_EARLY: 'لم يبدأ وقت تسجيل الحضور بعد',
-    STUDENT_NOT_ENROLLED: 'الطالب غير مسجل في هذه المجموعة',
-    NO_SESSION: 'اختر حصة أولاً',
-};
-
 function SessionStatusBadge({ status }) {
     const meta = SESSION_STATUS_META[status] || { label: status || '—', variant: 'neutral' };
-    return <Badge variant={meta.variant}>{meta.label}</Badge>;
-}
-
-function AttendanceStatusBadge({ status }) {
-    const meta = ATTENDANCE_STATUS_META[status] || { label: status || '—', variant: 'neutral' };
-    return <Badge variant={meta.variant}>{meta.label}</Badge>;
-}
-
-function SubscriptionStatusBadge({ status }) {
-    const meta = SUBSCRIPTION_STATUS_META[status];
-    if (!meta) return null;
     return <Badge variant={meta.variant}>{meta.label}</Badge>;
 }
 
@@ -74,34 +46,6 @@ function sessionMeta(session) {
     return [session?.course?.subject, session?.room?.name, session?.branch?.name]
         .filter(Boolean)
         .join(' • ');
-}
-
-function timeLabel(value) {
-    const label = formatTimeCairo(value);
-    return label === '—' ? null : label;
-}
-
-function StudentAvatar({ student }) {
-    const initial = student?.name?.trim()?.charAt(0) || 'ط';
-
-    if (student?.photoUrl) {
-        return (
-            <img
-                src={student.photoUrl}
-                alt=""
-                className="h-14 w-14 shrink-0 rounded-full border border-surface-border object-cover"
-            />
-        );
-    }
-
-    return (
-        <div
-            aria-hidden="true"
-            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-50 text-lg font-bold text-brand-700"
-        >
-            {initial}
-        </div>
-    );
 }
 
 export function ReceptionPage() {
@@ -115,9 +59,16 @@ export function ReceptionPage() {
     const [scanToken, setScanToken] = useState('');
     const [scanResult, setScanResult] = useState(null);
     const [scanError, setScanError] = useState(null);
+    const [scanFeedbackKey, setScanFeedbackKey] = useState(0);
+    const [soundEnabled, setSoundEnabled] = useState(() => getScanSoundEnabled());
+    const [soundSupported] = useState(() => isScanSoundSupported());
     const [manualOpen, setManualOpen] = useState(false);
     const [manualNotice, setManualNotice] = useState('');
+    const [cameraSessionId, setCameraSessionId] = useState('');
     const scanFieldRef = useRef(null);
+    const scanInFlightRef = useRef(false);
+    const cameraActiveRef = useRef(false);
+    const selectedSessionIdRef = useRef('');
     const { submitting: scanning, submit: submitScan } = useSafeSubmit();
 
     const loadSessions = useCallback(async (searchTerm = '') => {
@@ -157,10 +108,39 @@ export function ReceptionPage() {
     const sessionLocked = selectedSession
         ? LOCKED_SESSION_STATUSES.has(selectedSession.status)
         : false;
+    const cameraActive =
+        Boolean(selectedSession) && cameraSessionId === selectedSessionId && !sessionLocked;
+    cameraActiveRef.current = cameraActive;
+    selectedSessionIdRef.current = selectedSessionId;
 
     const focusScanInput = useCallback(() => {
         scanFieldRef.current?.querySelector('input')?.focus();
     }, []);
+
+    const dismissScanFeedback = useCallback(() => {
+        setScanResult(null);
+        setScanError(null);
+    }, []);
+
+    function showScanError(error, kind = 'error') {
+        setScanResult(null);
+        setScanError(error);
+        setScanFeedbackKey((key) => key + 1);
+        emitScanFeedback(kind, { soundEnabled });
+    }
+
+    function showScanResult(result) {
+        setScanError(null);
+        setScanResult(result);
+        setScanFeedbackKey((key) => key + 1);
+        emitScanFeedback('success', { soundEnabled });
+    }
+
+    function handleToggleSound() {
+        const nextValue = !soundEnabled;
+        setSoundEnabled(nextValue);
+        setScanSoundEnabled(nextValue);
+    }
 
     useEffect(() => {
         if (selectedSessionId && !sessionLocked) {
@@ -169,11 +149,43 @@ export function ReceptionPage() {
     }, [selectedSessionId, sessionLocked, focusScanInput]);
 
     useEffect(() => {
+        cameraActiveRef.current = false;
+        setCameraSessionId('');
         setScanToken('');
         setScanResult(null);
         setScanError(null);
         setManualNotice('');
     }, [selectedSessionId]);
+
+    useEffect(() => {
+        if (sessionLocked) {
+            cameraActiveRef.current = false;
+            setCameraSessionId('');
+        }
+    }, [sessionLocked]);
+
+    function handleSelectSession(sessionId) {
+        if (sessionId === selectedSessionId) return;
+        cameraActiveRef.current = false;
+        selectedSessionIdRef.current = sessionId;
+        setCameraSessionId('');
+        setSelectedSessionId(sessionId);
+    }
+
+    function handleCloseCamera() {
+        cameraActiveRef.current = false;
+        setCameraSessionId('');
+    }
+
+    function handleToggleCamera() {
+        if (cameraActive) {
+            handleCloseCamera();
+            return;
+        }
+
+        cameraActiveRef.current = true;
+        setCameraSessionId(selectedSessionId);
+    }
 
     function handleSessionSearch(event) {
         event.preventDefault();
@@ -188,61 +200,88 @@ export function ReceptionPage() {
         loadSessions('');
     }
 
-    async function handleScanSubmit(event) {
-        event.preventDefault();
+    async function submitScanToken(rawToken, { focusInput = true } = {}) {
+        if (scanInFlightRef.current) return;
+        if (selectedSessionIdRef.current !== selectedSessionId) return;
+        if (!focusInput && !cameraActiveRef.current) return;
+
         setScanError(null);
         setScanResult(null);
         setManualNotice('');
 
         if (!selectedSession) {
-            setScanError({ code: 'NO_SESSION', message: 'اختر حصة أولاً قبل مسح الكارت' });
+            showScanError({ code: 'NO_SESSION', message: 'اختر حصة أولاً قبل مسح الكارت' });
             return;
         }
         if (sessionLocked) {
-            setScanError({
+            showScanError({
                 code: 'SESSION_LOCKED',
                 message: 'لا يمكن تسجيل الحضور في حصة ملغاة أو مغلقة',
             });
             return;
         }
 
-        const token = scanToken.trim();
-        if (!QR_TOKEN_PATTERN.test(token)) {
-            setScanError({
+        const token = normalizeQrToken(rawToken);
+        if (!isValidQrToken(token)) {
+            showScanError({
                 code: 'INVALID_TOKEN',
                 message: 'رمز QR يجب أن يكون 32 حرفاً من الحروف الإنجليزية أو الأرقام',
             });
-            setScanToken('');
-            focusScanInput();
+            if (focusInput) {
+                setScanToken('');
+                focusScanInput();
+            }
             return;
         }
 
+        scanInFlightRef.current = true;
         let payload = null;
-        const result = await submitScan(async () => {
-            const response = await scanAttendance({
-                sessionId: selectedSession.id,
-                qrToken: token,
+
+        try {
+            const result = await submitScan(async () => {
+                const response = await scanAttendance({
+                    sessionId: selectedSession.id,
+                    qrToken: token,
+                });
+                payload = response?.data || null;
             });
-            payload = response?.data || null;
-        });
 
-        setScanToken('');
-        focusScanInput();
+            if (!focusInput && selectedSessionIdRef.current !== selectedSessionId) {
+                return;
+            }
 
-        if (!result.submitted) return;
+            if (focusInput) {
+                setScanToken('');
+                focusScanInput();
+            }
 
-        if (result.error) {
-            const backendError = result.error?.response?.data?.error;
-            setScanError({
-                code: backendError?.code || 'SCAN_FAILED',
-                message: safeSubmissionMessage(result.error, 'تعذر تسجيل الحضور'),
-                details: backendError?.details || null,
-            });
-            return;
+            if (!result.submitted) return;
+
+            if (result.error) {
+                const backendError = result.error?.response?.data?.error;
+                showScanError({
+                    code: backendError?.code || 'SCAN_FAILED',
+                    message: safeSubmissionMessage(result.error, 'تعذر تسجيل الحضور'),
+                    details: backendError?.details || null,
+                });
+                return;
+            }
+
+            showScanResult(payload);
+            loadSessions(appliedSearch);
+        } finally {
+            scanInFlightRef.current = false;
         }
+    }
 
-        setScanResult(payload);
-        loadSessions(appliedSearch);
+    async function handleScanSubmit(event) {
+        event.preventDefault();
+        await submitScanToken(scanToken, { focusInput: true });
+    }
+
+    function handleCameraToken(token) {
+        if (!cameraActive) return;
+        void submitScanToken(token, { focusInput: false });
     }
 
     function handleManualSuccess(payload) {
@@ -253,11 +292,25 @@ export function ReceptionPage() {
         loadSessions(appliedSearch);
     }
 
-    const isScanWindowClosed = scanError?.code === 'SCAN_WINDOW_CLOSED';
-    const scanErrorTitle = SCAN_ERROR_TITLES[scanError?.code] || 'تعذر تسجيل الحضور';
-    const previousStatusTime = timeLabel(scanError?.details?.attendance?.scannedAt);
-    const scanOpensAt = timeLabel(scanError?.details?.opensAt);
-    const scanEndedAt = timeLabel(scanError?.details?.endedAt);
+    const scanFeedback = useMemo(() => {
+        if (scanError) {
+            return {
+                key: scanFeedbackKey,
+                kind: scanError.code === 'DUPLICATE_SCAN' ? 'duplicate' : 'error',
+                error: scanError,
+            };
+        }
+
+        if (scanResult) {
+            return {
+                key: scanFeedbackKey,
+                kind: 'success',
+                result: scanResult,
+            };
+        }
+
+        return null;
+    }, [scanError, scanFeedbackKey, scanResult]);
 
     return (
         <div className="space-y-6">
@@ -265,6 +318,15 @@ export function ReceptionPage() {
                 title="شاشة الاستقبال"
                 subtitle="اختر حصة اليوم ثم امسح كارت الطالب أو استخدم التحضير اليدوي."
             />
+
+            {scanFeedback && (
+                <ScanResultOverlay
+                    key={scanFeedback.key}
+                    feedback={scanFeedback}
+                    onDismiss={dismissScanFeedback}
+                    onOpenAttendanceSheet={() => navigate('/attendance')}
+                />
+            )}
 
             <div className="grid gap-5 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
                 <Card className="space-y-4">
@@ -349,7 +411,7 @@ export function ReceptionPage() {
                                     <li key={session.id}>
                                         <button
                                             type="button"
-                                            onClick={() => setSelectedSessionId(session.id)}
+                                            onClick={() => handleSelectSession(session.id)}
                                             aria-pressed={isSelected}
                                             className={`w-full rounded-lg border px-3.5 py-3 text-start transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
                                                 isSelected
@@ -450,18 +512,44 @@ export function ReceptionPage() {
                             </Card>
 
                             <Card className="space-y-4">
-                                <div>
-                                    <h2 className="flex items-center gap-2 text-lg font-bold text-ink-900">
-                                        <ScanLine
-                                            className="h-5 w-5 text-brand-600"
-                                            aria-hidden="true"
-                                        />
-                                        مسح كارت الـ QR
-                                    </h2>
-                                    <p className="mt-1 text-sm text-ink-600">
-                                        وجّه قارئ الـ USB إلى الكارت. يعمل القارئ كلوحة مفاتيح ويرسل
-                                        الرمز ثم Enter.
-                                    </p>
+                                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                    <div>
+                                        <h2 className="flex items-center gap-2 text-lg font-bold text-ink-900">
+                                            <ScanLine
+                                                className="h-5 w-5 text-brand-600"
+                                                aria-hidden="true"
+                                            />
+                                            مسح كارت الـ QR
+                                        </h2>
+                                        <p className="mt-1 text-sm text-ink-600">
+                                            وجّه قارئ الـ USB إلى الكارت. يعمل القارئ كلوحة مفاتيح
+                                            ويرسل الرمز ثم Enter. يمكنك أيضاً استخدام كاميرا الجهاز.
+                                        </p>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={handleToggleSound}
+                                        disabled={!soundSupported}
+                                        aria-pressed={soundEnabled}
+                                        title={
+                                            soundSupported
+                                                ? 'تشغيل أو كتم صوت نتيجة المسح'
+                                                : 'المتصفح لا يدعم التنبيه الصوتي'
+                                        }
+                                    >
+                                        {soundEnabled ? (
+                                            <Volume2 className="h-4 w-4" aria-hidden="true" />
+                                        ) : (
+                                            <VolumeX className="h-4 w-4" aria-hidden="true" />
+                                        )}
+                                        {!soundSupported
+                                            ? 'الصوت غير مدعوم'
+                                            : soundEnabled
+                                              ? 'الصوت مفعّل'
+                                              : 'الصوت مكتوم'}
+                                    </Button>
                                 </div>
 
                                 <form onSubmit={handleScanSubmit} className="space-y-3">
@@ -496,151 +584,36 @@ export function ReceptionPage() {
                                     </div>
                                 </form>
 
-                                {scanError && isScanWindowClosed ? (
-                                    <div className="rounded-lg border border-status-late bg-status-late-bg px-4 py-4">
-                                        <div role="alert" className="flex items-start gap-3">
-                                            <AlertTriangle
-                                                className="mt-0.5 h-5 w-5 shrink-0 text-status-late-text"
-                                                aria-hidden="true"
-                                            />
-                                            <div className="min-w-0 space-y-2 text-sm text-status-late-text">
-                                                <p className="text-base font-bold">
-                                                    انتهى وقت تسجيل الحضور.
-                                                </p>
-                                                <p>
-                                                    انتهت نافذة تسجيل الحضور لهذه الحصة، لكن الحصة
-                                                    قد تكون ما زالت مفتوحة ولم تُغلق بعد. يجب فتح كشف
-                                                    الحضور وإغلاق الحصة لتسجيل الغياب.
-                                                </p>
-                                                <Button
-                                                    variant="secondary"
-                                                    size="sm"
-                                                    onClick={() => navigate('/attendance')}
-                                                >
-                                                    <ClipboardCheck
-                                                        className="h-4 w-4"
-                                                        aria-hidden="true"
-                                                    />
-                                                    فتح كشف الحضور
-                                                </Button>
-                                            </div>
-                                        </div>
+                                <div className="flex flex-col gap-2 rounded-lg border border-surface-border bg-surface-muted px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-semibold text-ink-900">
+                                            أو امسح باستخدام كاميرا الجهاز
+                                        </p>
+                                        <p className="mt-0.5 text-xs text-ink-600">
+                                            تُقرأ الصورة على الجهاز فقط، ولا يتم رفعها إلى الخادم.
+                                        </p>
                                     </div>
-                                ) : scanError ? (
-                                    <div className="rounded-lg bg-status-due-bg px-4 py-4">
-                                        <div role="alert" className="flex items-start gap-3">
-                                            <AlertCircle
-                                                className="mt-0.5 h-5 w-5 shrink-0 text-status-due-text"
-                                                aria-hidden="true"
-                                            />
-                                            <div className="min-w-0 space-y-1 text-sm text-status-due-text">
-                                                <p className="font-bold">{scanErrorTitle}</p>
-                                                <p>{scanError.message}</p>
-                                                {scanError.details?.student?.name && (
-                                                    <p>
-                                                        الطالب:{' '}
-                                                        <strong>
-                                                            {scanError.details.student.name}
-                                                        </strong>
-                                                    </p>
-                                                )}
-                                                {scanError.details?.attendance?.status && (
-                                                    <p className="flex flex-wrap items-center gap-2">
-                                                        <span>الحالة السابقة:</span>
-                                                        <AttendanceStatusBadge
-                                                            status={
-                                                                scanError.details.attendance.status
-                                                            }
-                                                        />
-                                                        {previousStatusTime && (
-                                                            <span>الساعة {previousStatusTime}</span>
-                                                        )}
-                                                    </p>
-                                                )}
-                                                {scanOpensAt && (
-                                                    <p>يفتح باب الحضور الساعة {scanOpensAt}</p>
-                                                )}
-                                                {scanEndedAt && (
-                                                    <p>انتهت نافذة الحضور الساعة {scanEndedAt}</p>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
-                                ) : null}
+                                    <Button
+                                        type="button"
+                                        variant="secondary"
+                                        onClick={handleToggleCamera}
+                                        disabled={sessionLocked}
+                                        aria-pressed={cameraActive}
+                                    >
+                                        {cameraActive ? (
+                                            <CameraOff className="h-4 w-4" aria-hidden="true" />
+                                        ) : (
+                                            <Camera className="h-4 w-4" aria-hidden="true" />
+                                        )}
+                                        {cameraActive ? 'إيقاف الكاميرا' : 'تشغيل الكاميرا'}
+                                    </Button>
+                                </div>
 
-                                {scanResult && (
-                                    <div className="rounded-lg bg-status-paid-bg px-4 py-4">
-                                        <div
-                                            role="status"
-                                            aria-live="polite"
-                                            aria-atomic="true"
-                                            className="flex items-start gap-3"
-                                        >
-                                            <StudentAvatar student={scanResult.student} />
-                                            <div className="min-w-0 flex-1">
-                                                <div className="flex flex-wrap items-center gap-2">
-                                                    <h3 className="text-base font-bold text-ink-900">
-                                                        {scanResult.student?.name || 'طالب'}
-                                                    </h3>
-                                                    <AttendanceStatusBadge
-                                                        status={scanResult.attendance?.status}
-                                                    />
-                                                </div>
-                                                <p className="mt-0.5 text-sm text-ink-700">
-                                                    {formatAcademicYear(
-                                                        scanResult.student?.academicYear,
-                                                    )}
-                                                </p>
-                                                <dl className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-                                                    <div>
-                                                        <dt className="text-xs text-ink-600">
-                                                            وقت التسجيل
-                                                        </dt>
-                                                        <dd className="font-semibold text-ink-900">
-                                                            {formatTimeCairo(
-                                                                scanResult.attendance?.scannedAt,
-                                                            )}
-                                                        </dd>
-                                                    </div>
-                                                    <div>
-                                                        <dt className="text-xs text-ink-600">
-                                                            المجموعة
-                                                        </dt>
-                                                        <dd className="font-semibold text-ink-900">
-                                                            {scanResult.session?.group?.name || '—'}
-                                                        </dd>
-                                                    </div>
-                                                    <div>
-                                                        <dt className="text-xs text-ink-600">
-                                                            المادة
-                                                        </dt>
-                                                        <dd className="font-semibold text-ink-900">
-                                                            {scanResult.session?.course?.subject ||
-                                                                '—'}
-                                                        </dd>
-                                                    </div>
-                                                    <div>
-                                                        <dt className="text-xs text-ink-600">
-                                                            القاعة
-                                                        </dt>
-                                                        <dd className="font-semibold text-ink-900">
-                                                            {scanResult.session?.room?.name || '—'}
-                                                        </dd>
-                                                    </div>
-                                                </dl>
-                                                {scanResult.subscriptionStatus?.status && (
-                                                    <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-700">
-                                                        <span>حالة الاشتراك:</span>
-                                                        <SubscriptionStatusBadge
-                                                            status={
-                                                                scanResult.subscriptionStatus.status
-                                                            }
-                                                        />
-                                                    </p>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
+                                {cameraActive && (
+                                    <CameraQrScanner
+                                        onToken={handleCameraToken}
+                                        onClose={handleCloseCamera}
+                                    />
                                 )}
                             </Card>
                         </>

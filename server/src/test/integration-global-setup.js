@@ -8,11 +8,9 @@ const NPX = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 export default function () {
     const url = process.env.TEST_DATABASE_URL;
     if (!url) {
-        if (process.env.CI === '1' || process.env.CI === 'true') {
-            throw new Error('TEST_DATABASE_URL is required in CI for integration tests.');
-        }
-        console.warn('[integration] TEST_DATABASE_URL not set; skipping DB migrate.');
-        return;
+        throw new Error(
+            'TEST_DATABASE_URL is required for integration tests; refusing to run against DATABASE_URL.',
+        );
     }
 
     let name = '';
