@@ -40,7 +40,14 @@ export async function listBranches(user, query = {}) {
             orderBy: { name: 'asc' },
             skip,
             take: limit,
-            include: { _count: { select: { rooms: true, students: true } } },
+            include: {
+                _count: {
+                    select: {
+                        rooms: true,
+                        students: { where: { deletedAt: null } },
+                    },
+                },
+            },
         }),
     ]);
 
@@ -50,7 +57,14 @@ export async function listBranches(user, query = {}) {
 export async function getBranch(user, id) {
     const branch = await prisma.branch.findUnique({
         where: { id },
-        include: { _count: { select: { rooms: true, students: true } } },
+        include: {
+            _count: {
+                select: {
+                    rooms: true,
+                    students: { where: { deletedAt: null } },
+                },
+            },
+        },
     });
     if (!branch) throw NOT_FOUND();
     if (!canAccessBranch(user, branch.id)) {
@@ -99,13 +113,20 @@ export async function updateBranch(user, id, data, { ipAddress = null } = {}) {
     // Deactivation guard
     if (data.isActive === false) {
         const now = new Date();
-        const [activeStudents, futureSessions] = await Promise.all([
+        const [activeStudents, futureSessions, activeRooms] = await Promise.all([
             prisma.student.count({ where: { branchId: id, deletedAt: null } }),
             prisma.session.count({
-                where: { room: { branchId: id }, status: 'SCHEDULED', startsAt: { gt: now } },
+                where: {
+                    room: { branchId: id },
+                    status: { in: ['SCHEDULED', 'RESCHEDULED'] },
+                    startsAt: { gt: now },
+                },
             }),
+            typeof prisma.room?.count === 'function'
+                ? prisma.room.count({ where: { branchId: id, isActive: true } })
+                : Promise.resolve(0),
         ]);
-        if (activeStudents > 0 || futureSessions > 0) {
+        if (activeStudents > 0 || futureSessions > 0 || activeRooms > 0) {
             throw new ApiError(
                 409,
                 'لا يمكن تعطيل فرع يحتوي على بيانات نشطة',
@@ -113,6 +134,7 @@ export async function updateBranch(user, id, data, { ipAddress = null } = {}) {
                 {
                     activeStudents,
                     futureSessions,
+                    activeRooms,
                 },
             );
         }
@@ -149,9 +171,12 @@ export async function listRooms(user, branchId, query = {}) {
 
     const branch = await prisma.branch.findUnique({
         where: { id: branchId },
-        select: { id: true },
+        select: { id: true, isActive: true },
     });
     if (!branch) throw NOT_FOUND();
+    if (branch.isActive === false) {
+        throw new ApiError(409, 'لا يمكن إضافة قاعة لفرع غير نشط', 'BRANCH_INACTIVE');
+    }
 
     const search = String(query.search || '').trim();
     const where = { branchId };
@@ -177,9 +202,12 @@ export async function createRoom(user, branchId, data, { ipAddress = null } = {}
 
     const branch = await prisma.branch.findUnique({
         where: { id: branchId },
-        select: { id: true },
+        select: { id: true, isActive: true },
     });
     if (!branch) throw NOT_FOUND();
+    if (branch.isActive === false) {
+        throw new ApiError(409, 'لا يمكن إضافة قاعة لفرع غير نشط', 'BRANCH_INACTIVE');
+    }
 
     const name = String(data.name).trim();
     const dup = await prisma.room.findFirst({ where: { branchId, name } });
@@ -230,16 +258,46 @@ export async function updateRoom(user, roomId, data, { ipAddress = null } = {}) 
         }
     }
 
-    // Deactivation guard: no future scheduled sessions.
+    // Reactivation guard: parent branch must be active.
+    if (
+        data.isActive === true &&
+        !before.isActive &&
+        typeof prisma.branch?.findUnique === 'function'
+    ) {
+        const parentBranch = await prisma.branch.findUnique({
+            where: { id: before.branchId },
+            select: { isActive: true },
+        });
+        if (parentBranch && parentBranch.isActive === false) {
+            throw new ApiError(409, 'لا يمكن تفعيل قاعة تابعة لفرع غير نشط', 'BRANCH_INACTIVE');
+        }
+    }
+
+    // Deactivation guard: no future scheduled/rescheduled sessions or active groups.
     if (data.isActive === false) {
         const now = new Date();
-        const futureSessions = await prisma.session.count({
-            where: { roomId, status: 'SCHEDULED', startsAt: { gt: now } },
-        });
-        if (futureSessions > 0) {
-            throw new ApiError(409, 'لا يمكن تعطيل قاعة لديها حصص مجدولة', 'ROOM_HAS_ACTIVE_DATA', {
-                futureSessions,
-            });
+        const [futureSessions, activeGroups] = await Promise.all([
+            prisma.session.count({
+                where: {
+                    roomId,
+                    status: { in: ['SCHEDULED', 'RESCHEDULED'] },
+                    startsAt: { gt: now },
+                },
+            }),
+            typeof prisma.group?.count === 'function'
+                ? prisma.group.count({ where: { roomId, isActive: true } })
+                : Promise.resolve(0),
+        ]);
+        if (futureSessions > 0 || activeGroups > 0) {
+            throw new ApiError(
+                409,
+                'لا يمكن تعطيل قاعة لديها حصص مجدولة أو مجموعات نشطة',
+                'ROOM_HAS_ACTIVE_DATA',
+                {
+                    futureSessions,
+                    activeGroups,
+                },
+            );
         }
     }
 

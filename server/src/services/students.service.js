@@ -71,6 +71,19 @@ export async function createStudent(data, user, branchScope) {
         throw new ApiError(400, 'رقم هاتف ولي الأمر غير صحيح', 'VALIDATION_ERROR');
     }
 
+    if (typeof prisma.branch?.findUnique === 'function') {
+        const branch = await prisma.branch.findUnique({
+            where: { id: data.branchId },
+            select: { id: true, isActive: true },
+        });
+        if (!branch) {
+            throw new ApiError(404, 'الفرع غير موجود', 'BRANCH_NOT_FOUND');
+        }
+        if (branch.isActive === false) {
+            throw new ApiError(409, 'لا يمكن تسجيل طالب في فرع غير نشط', 'BRANCH_INACTIVE');
+        }
+    }
+
     let nationalIdEncrypted = null;
     let nationalIdHash = null;
     if (data.nationalId) {
@@ -125,6 +138,19 @@ export async function createStudent(data, user, branchScope) {
         include: {
             branch: { select: { id: true, name: true } },
             parent: { select: { id: true, name: true, phone: true } },
+        },
+    });
+
+    await logAudit({
+        userId: user.id,
+        action: 'STUDENT_CREATED',
+        entity: 'Student',
+        entityId: student.id,
+        after: {
+            id: student.id,
+            name: student.name,
+            branchId: student.branchId,
+            academicYear: student.academicYear,
         },
     });
 
@@ -444,6 +470,25 @@ export async function updateStudent(id, data, user, branchScope) {
         },
     });
 
+    await logAudit({
+        userId: user.id,
+        action: 'STUDENT_UPDATED',
+        entity: 'Student',
+        entityId: id,
+        before: {
+            name: existing.name,
+            phone: existing.phone,
+            parentPhone: existing.parentPhone,
+            academicYear: existing.academicYear,
+        },
+        after: {
+            name: updated.name,
+            phone: updated.phone,
+            parentPhone: updated.parentPhone,
+            academicYear: updated.academicYear,
+        },
+    });
+
     return sanitizeStudentForRole(updated, user.role, {
         decryptNationalId: user.role === 'ADMIN',
     });
@@ -452,7 +497,7 @@ export async function updateStudent(id, data, user, branchScope) {
 export async function softDeleteStudent(id, user, branchScope) {
     const existing = await prisma.student.findFirst({
         where: { id, deletedAt: null },
-        select: { id: true, branchId: true, name: true, deletedAt: true },
+        select: { id: true, userId: true, branchId: true, name: true, deletedAt: true },
     });
 
     if (!existing) {
@@ -462,10 +507,40 @@ export async function softDeleteStudent(id, user, branchScope) {
     assertBranchAccess(existing.branchId, branchScope);
 
     const deletedAt = new Date();
-    await prisma.student.update({
-        where: { id },
-        data: { deletedAt },
-    });
+    const runSoftDelete = async (tx) => {
+        await tx.student.update({
+            where: { id },
+            data: { deletedAt },
+        });
+
+        if (typeof tx.enrollment?.updateMany === 'function') {
+            await tx.enrollment.updateMany({
+                where: { studentId: id, status: 'ACTIVE' },
+                data: { status: 'ENDED', endDate: deletedAt },
+            });
+        }
+
+        if (existing.userId) {
+            if (typeof tx.user?.update === 'function') {
+                await tx.user.update({
+                    where: { id: existing.userId },
+                    data: { isActive: false, tokenVersion: { increment: 1 } },
+                });
+            }
+            if (typeof tx.refreshToken?.updateMany === 'function') {
+                await tx.refreshToken.updateMany({
+                    where: { userId: existing.userId, revokedAt: null },
+                    data: { revokedAt: deletedAt },
+                });
+            }
+        }
+    };
+
+    if (typeof prisma.$transaction === 'function') {
+        await prisma.$transaction(runSoftDelete);
+    } else {
+        await runSoftDelete(prisma);
+    }
 
     await logAudit({
         userId: user.id,

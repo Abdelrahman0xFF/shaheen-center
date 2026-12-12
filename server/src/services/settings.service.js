@@ -177,6 +177,23 @@ export async function updateTerm(actor, id, data, { ipAddress = null } = {}) {
             });
             if (active) throw new ApiError(409, 'يوجد فصل دراسي نشط بالفعل', 'ACTIVE_TERM_EXISTS');
         }
+        if (
+            updateData.isActive === false &&
+            before.isActive &&
+            typeof tx.group?.count === 'function'
+        ) {
+            const activeGroups = await tx.group.count({
+                where: { academicTermId: id, isActive: true },
+            });
+            if (activeGroups > 0) {
+                throw new ApiError(
+                    409,
+                    'لا يمكن تعطيل فصل دراسي يحتوي على مجموعات نشطة',
+                    'TERM_HAS_ACTIVE_GROUPS',
+                    { activeGroups },
+                );
+            }
+        }
         return tx.academicTerm.update({ where: { id }, data: updateData });
     });
 
@@ -263,6 +280,15 @@ export async function updateHoliday(actor, id, data, { ipAddress = null } = {}) 
         updateData.termId = data.termId ?? null;
     }
     if (data.isExceptional !== undefined) updateData.isExceptional = data.isExceptional;
+
+    const nextName = updateData.name ?? before.name;
+    const nextDate = updateData.date ?? before.date;
+    if (data.name !== undefined || data.date !== undefined) {
+        const dup = await prisma.holiday.findFirst({
+            where: { date: nextDate, name: nextName, id: { not: id } },
+        });
+        if (dup) throw new ApiError(409, 'الإجازة موجودة بالفعل', 'DUPLICATE_ENTRY');
+    }
 
     const holiday = await prisma.holiday.update({ where: { id }, data: updateData });
     await logAudit({

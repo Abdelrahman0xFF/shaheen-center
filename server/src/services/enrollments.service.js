@@ -13,7 +13,23 @@ async function checkGroupCapacityAndOverride(tx, groupId, user, capacityOverride
     const group = await tx.group.findUnique({
         where: { id: groupId },
         include: {
-            room: { select: { id: true, name: true, capacity: true, branchId: true } },
+            room: {
+                select: {
+                    id: true,
+                    name: true,
+                    capacity: true,
+                    branchId: true,
+                    isActive: true,
+                    branch: { select: { id: true, isActive: true } },
+                },
+            },
+            course: {
+                select: {
+                    id: true,
+                    isActive: true,
+                    instructor: { select: { id: true, isActive: true } },
+                },
+            },
             _count: {
                 select: {
                     enrollments: {
@@ -26,6 +42,20 @@ async function checkGroupCapacityAndOverride(tx, groupId, user, capacityOverride
 
     if (!group) {
         throw new ApiError(404, 'المجموعة غير موجودة', 'NOT_FOUND');
+    }
+
+    if (
+        group.isActive === false ||
+        group.room?.isActive === false ||
+        group.room?.branch?.isActive === false ||
+        group.course?.isActive === false ||
+        group.course?.instructor?.isActive === false
+    ) {
+        throw new ApiError(
+            400,
+            'لا يمكن التسكين في مجموعة أو مادة أو قاعة أو فرع غير نشط',
+            'GROUP_INACTIVE',
+        );
     }
 
     const effectiveCapacity = group.room
@@ -55,7 +85,14 @@ export async function getAvailableGroups(branchScope) {
     return prisma.group.findMany({
         where: {
             isActive: true,
-            ...(branchScope !== null ? { room: { branchId: { in: branchScope } } } : {}),
+            course: { isActive: true, instructor: { isActive: true } },
+            room: {
+                isActive: true,
+                branch: {
+                    isActive: true,
+                    ...(branchScope !== null ? { id: { in: branchScope } } : {}),
+                },
+            },
         },
         orderBy: { name: 'asc' },
         include: {
@@ -83,6 +120,7 @@ export async function listEnrollments(query, branchScope) {
     const { page, limit, skip } = parsePagination(query);
 
     const where = {
+        student: { deletedAt: null },
         ...(query.studentId ? { studentId: query.studentId } : {}),
         ...(query.groupId ? { groupId: query.groupId } : {}),
         ...(query.status ? { status: query.status } : {}),
@@ -141,37 +179,47 @@ export async function enrollStudent(
 
     assertBranchAccess(student.branchId, branchScope);
 
-    const existingActive = await prisma.enrollment.findFirst({
-        where: { studentId, groupId, status: 'ACTIVE' },
-        select: { id: true },
-    });
+    const runEnroll = async (tx) => {
+        const db = typeof tx.enrollment?.findFirst === 'function' ? tx : prisma;
+        const existingActive = await db.enrollment.findFirst({
+            where: { studentId, groupId, status: 'ACTIVE' },
+            select: { id: true },
+        });
 
-    if (existingActive) {
-        throw new ApiError(409, 'الطالب مسكن بالفعل في هذه المجموعة', 'CONFLICT_ERROR');
-    }
+        if (existingActive) {
+            throw new ApiError(409, 'الطالب مسكن بالفعل في هذه المجموعة', 'CONFLICT_ERROR');
+        }
 
-    const { group, overriddenById, overrideReason, activeCount, effectiveCapacity } =
-        await checkGroupCapacityAndOverride(prisma, groupId, user, capacityOverrideReason);
+        const { group, overriddenById, overrideReason, activeCount, effectiveCapacity } =
+            await checkGroupCapacityAndOverride(db, groupId, user, capacityOverrideReason);
 
-    assertBranchAccess(group.room.branchId, branchScope);
+        assertBranchAccess(group.room.branchId, branchScope);
 
-    const enrollment = await prisma.enrollment.create({
-        data: {
-            studentId,
-            groupId,
-            status: 'ACTIVE',
-            capacityOverrideReason: overrideReason,
-            overriddenById,
-        },
-        include: {
-            group: {
-                include: {
-                    course: { select: { id: true, subject: true } },
-                    room: { select: { id: true, name: true } },
+        const enrollment = await db.enrollment.create({
+            data: {
+                studentId,
+                groupId,
+                status: 'ACTIVE',
+                capacityOverrideReason: overrideReason,
+                overriddenById,
+            },
+            include: {
+                group: {
+                    include: {
+                        course: { select: { id: true, subject: true } },
+                        room: { select: { id: true, name: true } },
+                    },
                 },
             },
-        },
-    });
+        });
+
+        return { enrollment, overriddenById, overrideReason, activeCount, effectiveCapacity };
+    };
+
+    const { enrollment, overriddenById, overrideReason, activeCount, effectiveCapacity } =
+        typeof prisma.$transaction === 'function'
+            ? await prisma.$transaction(runEnroll)
+            : await runEnroll(prisma);
 
     if (overriddenById) {
         await logAudit({
@@ -190,7 +238,10 @@ export async function enrollStudent(
 export async function updateEnrollmentStatus(id, { status }, user, branchScope) {
     const existing = await prisma.enrollment.findUnique({
         where: { id },
-        include: { group: { select: { room: { select: { branchId: true } } } } },
+        include: {
+            student: { select: { id: true, deletedAt: true } },
+            group: { select: { room: { select: { branchId: true } } } },
+        },
     });
 
     if (!existing) {
@@ -198,6 +249,25 @@ export async function updateEnrollmentStatus(id, { status }, user, branchScope) 
     }
 
     assertBranchAccess(existing.group.room.branchId, branchScope);
+
+    if (status === 'ACTIVE' && existing.status !== 'ACTIVE') {
+        if (existing.student?.deletedAt) {
+            throw new ApiError(400, 'لا يمكن تفعيل اشتراك لطالب محذوف', 'STUDENT_DELETED');
+        }
+        const dupActive = await prisma.enrollment.findFirst({
+            where: {
+                studentId: existing.studentId,
+                groupId: existing.groupId,
+                status: 'ACTIVE',
+                id: { not: id },
+            },
+            select: { id: true },
+        });
+        if (dupActive) {
+            throw new ApiError(409, 'الطالب مسكن بالفعل في هذه المجموعة', 'CONFLICT_ERROR');
+        }
+        await checkGroupCapacityAndOverride(prisma, existing.groupId, user, null);
+    }
 
     const updated = await prisma.enrollment.update({
         where: { id },
@@ -227,7 +297,10 @@ export async function transferStudent(
 ) {
     const existing = await prisma.enrollment.findUnique({
         where: { id },
-        include: { group: { select: { room: { select: { branchId: true } } } } },
+        include: {
+            student: { select: { id: true, deletedAt: true } },
+            group: { select: { room: { select: { branchId: true } } } },
+        },
     });
 
     if (!existing) {
@@ -235,6 +308,10 @@ export async function transferStudent(
     }
 
     assertBranchAccess(existing.group.room.branchId, branchScope);
+
+    if (existing.student?.deletedAt) {
+        throw new ApiError(400, 'لا يمكن نقل طالب محذوف', 'STUDENT_DELETED');
+    }
 
     if (existing.status !== 'ACTIVE') {
         throw new ApiError(400, 'لا يمكن نقل اشتراك غير نشط', 'INVALID_STATE');
@@ -245,12 +322,17 @@ export async function transferStudent(
     }
 
     const result = await prisma.$transaction(async (tx) => {
-        const { group, overriddenById, overrideReason } = await checkGroupCapacityAndOverride(
-            tx,
-            targetGroupId,
-            user,
-            capacityOverrideReason,
-        );
+        const findDb = typeof tx.enrollment?.findFirst === 'function' ? tx : prisma;
+        const dupTarget = await findDb.enrollment.findFirst({
+            where: { studentId: existing.studentId, groupId: targetGroupId, status: 'ACTIVE' },
+            select: { id: true },
+        });
+        if (dupTarget) {
+            throw new ApiError(409, 'الطالب مسكن بالفعل في المجموعة المستهدفة', 'CONFLICT_ERROR');
+        }
+
+        const { group, overriddenById, overrideReason, activeCount, effectiveCapacity } =
+            await checkGroupCapacityAndOverride(tx, targetGroupId, user, capacityOverrideReason);
 
         assertBranchAccess(group.room.branchId, branchScope);
 
@@ -279,7 +361,14 @@ export async function transferStudent(
             },
         });
 
-        return { endedEnrollment, newEnrollment, overrideReason };
+        return {
+            endedEnrollment,
+            newEnrollment,
+            overriddenById,
+            overrideReason,
+            activeCount,
+            effectiveCapacity,
+        };
     });
 
     await logAudit({
@@ -294,6 +383,24 @@ export async function transferStudent(
             capacityOverrideReason: result.overrideReason,
         },
     });
+
+    if (result.overriddenById) {
+        await logAudit({
+            userId: user.id,
+            action: 'ENROLLMENT_CAPACITY_OVERRIDE',
+            entity: 'Enrollment',
+            entityId: result.newEnrollment.id,
+            before: {
+                activeCount: result.activeCount,
+                effectiveCapacity: result.effectiveCapacity,
+            },
+            after: {
+                groupId: targetGroupId,
+                studentId: existing.studentId,
+                capacityOverrideReason: result.overrideReason,
+            },
+        });
+    }
 
     return result.newEnrollment;
 }

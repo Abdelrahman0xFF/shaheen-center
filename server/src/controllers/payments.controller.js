@@ -32,6 +32,7 @@ export const getStudentSubscription = asyncHandler(async (req, res) => {
     const status = await paymentsService.getStudentSubscriptionStatus(
         req.params.studentId,
         req.query.courseId,
+        req.user,
     );
     return sendSuccess(res, { data: status, message: 'تم جلب حالة الاشتراك' });
 });

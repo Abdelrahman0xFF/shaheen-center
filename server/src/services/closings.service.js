@@ -110,6 +110,16 @@ export async function previewDailyClosing(user, query = {}) {
 
 export async function confirmDailyClosing(actor, data = {}, { ipAddress = null } = {}) {
     const branchId = resolveBranchId(actor, data.branchId);
+    if (typeof prisma.branch?.findUnique === 'function') {
+        const branch = await prisma.branch.findUnique({
+            where: { id: branchId },
+            select: { id: true, isActive: true },
+        });
+        if (!branch) throw new ApiError(404, 'الفرع غير موجود', 'BRANCH_NOT_FOUND');
+        if (branch.isActive === false) {
+            throw new ApiError(409, 'لا يمكن إقفال يومية لفرع غير نشط', 'BRANCH_INACTIVE');
+        }
+    }
     const dateStr = data.date || todayCairoDateString();
     const dayStart = cairoDateStartUtc(dateStr);
     const dayEnd = cairoDateEndUtc(dateStr);
@@ -145,28 +155,45 @@ export async function confirmDailyClosing(actor, data = {}, { ipAddress = null }
         const summary = summarizePayments(payments);
         const now = new Date();
 
-        const created = await tx.cashClosing.create({
-            data: {
-                branchId,
-                secretaryId: actor.id,
-                closingDate,
-                totalCash: summary.totalCash,
-                totalDigital: summary.totalDigital,
-                totalAmount: summary.totalAmount,
-                breakdownJson: summary.breakdown,
-                isLocked: true,
-                lockedAt: now,
-                notes: data.notes ? String(data.notes).trim() : null,
-            },
-            include: {
-                branch: { select: { id: true, name: true } },
-                secretary: { select: { id: true, name: true, role: true } },
-            },
-        });
+        const closingData = {
+            totalCash: summary.totalCash,
+            totalDigital: summary.totalDigital,
+            totalAmount: summary.totalAmount,
+            breakdownJson: summary.breakdown,
+            isLocked: true,
+            lockedAt: now,
+            notes: data.notes ? String(data.notes).trim() : null,
+        };
+
+        const closingInclude = {
+            branch: { select: { id: true, name: true } },
+            secretary: { select: { id: true, name: true, role: true } },
+        };
+
+        const created =
+            existing && typeof tx.cashClosing?.update === 'function'
+                ? await tx.cashClosing.update({
+                      where: { id: existing.id },
+                      data: closingData,
+                      include: closingInclude,
+                  })
+                : await tx.cashClosing.create({
+                      data: {
+                          branchId,
+                          secretaryId: actor.id,
+                          closingDate,
+                          ...closingData,
+                      },
+                      include: closingInclude,
+                  });
 
         if (payments.length > 0) {
             await tx.payment.updateMany({
-                where: { id: { in: payments.map((p) => p.id) }, cashClosingId: null },
+                where: {
+                    id: { in: payments.map((p) => p.id) },
+                    status: 'COMPLETED',
+                    cashClosingId: null,
+                },
                 data: { cashClosingId: created.id },
             });
         }

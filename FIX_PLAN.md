@@ -42,25 +42,25 @@ This document tracks every verified bug and architectural gap identified across 
 
 ### 2.1 Security, RBAC & Branch Isolation
 
-- [ ] **[Critical] Fix Cross-Branch IDOR on `GET /api/payments/students/:studentId/subscription`** (`server/src/controllers/payments.controller.js:31-37`, `server/src/services/payments.service.js:95-133`)
+- [x] **[Critical] Fix Cross-Branch IDOR on `GET /api/payments/students/:studentId/subscription`** (`server/src/controllers/payments.controller.js:31-37`, `server/src/services/payments.service.js:95-133`)
     - Load student with `deletedAt: null` and call `assertBranchAccess(req.user, student.branchId)` before returning subscription/payment details.
-- [ ] **[High] Preserve valid single-branch `?branchId` filter for multi-branch staff** (`server/src/utils/branchAccess.js:69-74,235-237`)
+- [x] **[High] Preserve valid single-branch `?branchId` filter for multi-branch staff** (`server/src/utils/branchAccess.js:69-74,235-237`)
     - When `where[field]` is already a string inside `scope`, intersect it instead of overwriting with `{ in: scope }`.
-- [ ] **[High] Fix `GET /api/sessions/:id` for `STUDENT` role** (`server/src/services/sessions.service.js:313-326`)
+- [x] **[High] Fix `GET /api/sessions/:id` for `STUDENT` role** (`server/src/services/sessions.service.js:313-326`)
     - For `STUDENT`, check active/existing enrollment in `session.groupId` instead of comparing against the instructor's `userId`.
-- [ ] **[High] Add missing `authorizeRoles` & fix leaks on read endpoints**
+- [x] **[High] Add missing `authorizeRoles` & fix leaks on read endpoints**
     - Restrict `GET /api/instructors` and `GET /api/courses` (`server/src/routes/instructors.routes.js:18-22`, `courses.routes.js:18`) so `STUDENT` does not receive instructors' personal `phone` or `username` (email).
     - Add `authorizeRoles` to `GET /api/enrollments` & `GET /api/enrollments/available-groups` (`server/src/routes/enrollments.routes.js:33-34`), filter `student: { deletedAt: null }` in `listEnrollments`, and use `applyAccessFilter`.
 
 ### 2.2 Cascade Disable & Inactive-Parent Validation
 
-- [ ] **[Critical] Block enrolling, transferring, or reactivating under inactive parents or deleted students** (`server/src/services/enrollments.service.js:12-52,128-299`)
+- [x] **[Critical] Block enrolling, transferring, or reactivating under inactive parents or deleted students** (`server/src/services/enrollments.service.js:12-52,128-299`)
     - Verify `group.isActive`, `group.course.isActive`, `group.course.instructor.isActive`, `group.room.isActive`, `group.room.branch.isActive`, and `student.deletedAt === null` in `enrollStudent`, `transferStudent`, and `updateEnrollmentStatus(..., 'ACTIVE')`.
     - Enforce capacity and duplicate-active checks on `transferStudent` and reactivation inside a transaction.
     - Update `getAvailableGroups` (`enrollments.service.js:54-80`) to filter active `Course`, `Room`, and `Branch`.
-- [ ] **[Critical] Cascade soft-delete on `Student`** (`server/src/services/students.service.js:447-475`)
+- [x] **[Critical] Cascade soft-delete on `Student`** (`server/src/services/students.service.js:447-475`)
     - Inside a transaction, mark active `Enrollment` rows `ENDED` (with `endDate: now`), and if `student.userId` exists, set `User.isActive = false`, bump `tokenVersion`, and revoke refresh tokens.
-- [ ] **[High] Enforce deactivation cascades/guards across hierarchy (`Branch → Room → Group → Session`, `Instructor → Course → Group → Session`, `AcademicTerm → Group`)**
+- [x] **[High] Enforce deactivation cascades/guards across hierarchy (`Branch → Room → Group → Session`, `Instructor → Course → Group → Session`, `AcademicTerm → Group`)**
     - `updateInstructor` (`instructors.service.js:227-255`) & `updateCourse` (`courses.service.js:123-186`): cascade-disable or block when active child courses/groups/future sessions exist; validate parent `instructor.isActive` on course reactivation.
     - `updateGroup` (`groups.service.js:540-617`): cascade/block active enrollments & future `SCHEDULED`/`RESCHEDULED` sessions on disable; always validate parent `Room`/`Branch`/`Course`/`Instructor`/`AcademicTerm` active status when reactivating (`isActive: true`).
     - `generateSessions` (`groups.service.js:624-640`): verify `group`, `course`, `instructor`, `room`, `branch`, and `term` are all active.
@@ -70,17 +70,17 @@ This document tracks every verified bug and architectural gap identified across 
 
 ### 2.3 Race Conditions, Payments, Time & Audit Integrity
 
-- [ ] **[High] Harden Paymob webhook** (`server/src/services/payments.service.js:515-540`)
+- [x] **[High] Harden Paymob webhook** (`server/src/services/payments.service.js:515-540`)
     - Refuse to overwrite `VOIDED` payments; verify `amount_cents === expectedCents` and `currency === 'EGP'`.
-- [ ] **[Medium] Fix concurrency races**
+- [x] **[Medium] Fix concurrency races**
     - Wrap `enrollStudent` capacity + duplicate check + insert in `prisma.$transaction`.
     - Wrap `voidPayment` in `prisma.$transaction` with `where: { id, status: 'COMPLETED', cashClosingId: null }`, and add `status: 'COMPLETED'` to `confirmDailyClosing`'s `payment.updateMany` + verify matched count.
-- [ ] **[Medium] Validate `Group.capacity <= Room.capacity`** (`server/src/services/groups.service.js:490-617`).
-- [ ] **[Medium] Check conflicts against existing rescheduled sessions in `generateSessions`** (`server/src/services/groups.service.js:624-785`).
-- [ ] **[Medium] Fix subscription `periodEnd` Cairo end-of-day** (`server/src/services/payments.service.js:164-165,333-334`) — parse date-only strings with `cairoDateEndUtc`.
-- [ ] **[Medium] Replace JS `Number(...)` float math with `Prisma.Decimal`** in `instructors.service.js`, `courses.service.js`, and `payments.service.js`.
-- [ ] **[Medium] Complete audit logging** — add `logAudit()` to `createStudent`/`updateStudent`, emit `ENROLLMENT_CAPACITY_OVERRIDE` on transfer override, and pass `ipAddress` in `students`, `enrollments`, and `closeSessionAttendance`.
-- [ ] **[Low] Minor backend fixes** — filter `deletedAt: null` on `Branch._count.students`; restrict `voidPayment` to `COMPLETED`; validate `branchId` exists/active in `confirmDailyClosing`; pre-check `(date, name)` in `updateHoliday`.
+- [x] **[Medium] Validate `Group.capacity <= Room.capacity`** (`server/src/services/groups.service.js:490-617`).
+- [x] **[Medium] Check conflicts against existing rescheduled sessions in `generateSessions`** (`server/src/services/groups.service.js:624-785`).
+- [x] **[Medium] Fix subscription `periodEnd` Cairo end-of-day** (`server/src/services/payments.service.js:164-165,333-334`) — parse date-only strings with `cairoDateEndUtc`.
+- [x] **[Medium] Replace JS `Number(...)` float math with `Prisma.Decimal`** in `instructors.service.js`, `courses.service.js`, and `payments.service.js`.
+- [x] **[Medium] Complete audit logging** — add `logAudit()` to `createStudent`/`updateStudent`, emit `ENROLLMENT_CAPACITY_OVERRIDE` on transfer override, and pass `ipAddress` in `students`, `enrollments`, and `closeSessionAttendance`.
+- [x] **[Low] Minor backend fixes** — filter `deletedAt: null` on `Branch._count.students`; restrict `voidPayment` to `COMPLETED`; validate `branchId` exists/active in `confirmDailyClosing`; pre-check `(date, name)` in `updateHoliday`.
 
 ---
 

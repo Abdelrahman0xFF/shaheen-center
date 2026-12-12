@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '../config/prisma.js';
 import { ApiError } from '../middlewares/errorHandler.js';
 import { logAudit } from '../utils/auditLogger.js';
@@ -196,7 +197,7 @@ export async function createInstructor(actor, data, { ipAddress = null } = {}) {
                 userId: data.userId,
                 subject: data.subject.trim(),
                 payType: data.payType,
-                payValue: Number(data.payValue).toFixed(2),
+                payValue: new Prisma.Decimal(data.payValue).toFixed(2),
                 bio: data.bio?.trim() || null,
                 isActive: data.isActive ?? true,
             },
@@ -249,7 +250,7 @@ export async function createInstructor(actor, data, { ipAddress = null } = {}) {
                     userId: user.id,
                     subject: data.subject.trim(),
                     payType: data.payType,
-                    payValue: Number(data.payValue).toFixed(2),
+                    payValue: new Prisma.Decimal(data.payValue).toFixed(2),
                     bio: data.bio?.trim() || null,
                     isActive: data.isActive ?? true,
                 },
@@ -336,7 +337,8 @@ export async function updateInstructor(actor, id, data, { ipAddress = null } = {
     const instructorUpdate = {};
     if (data.subject !== undefined) instructorUpdate.subject = data.subject.trim();
     if (data.payType !== undefined) instructorUpdate.payType = data.payType;
-    if (data.payValue !== undefined) instructorUpdate.payValue = Number(data.payValue).toFixed(2);
+    if (data.payValue !== undefined)
+        instructorUpdate.payValue = new Prisma.Decimal(data.payValue).toFixed(2);
     if (data.bio !== undefined) instructorUpdate.bio = data.bio?.trim() || null;
     if (data.isActive !== undefined) instructorUpdate.isActive = Boolean(data.isActive);
 
@@ -351,11 +353,46 @@ export async function updateInstructor(actor, id, data, { ipAddress = null } = {
             }
         }
 
-        return tx.instructor.update({
+        const updatedInstructor = await tx.instructor.update({
             where: { id },
             data: instructorUpdate,
             include: INSTRUCTOR_INCLUDE,
         });
+
+        // Cascade disable: deactivating an instructor disables active courses, groups, enrollments, and future sessions.
+        if (data.isActive === false) {
+            const now = new Date();
+            if (typeof tx.course?.updateMany === 'function') {
+                await tx.course.updateMany({
+                    where: { instructorId: id, isActive: true },
+                    data: { isActive: false },
+                });
+            }
+            if (typeof tx.group?.updateMany === 'function') {
+                await tx.group.updateMany({
+                    where: { course: { instructorId: id }, isActive: true },
+                    data: { isActive: false },
+                });
+            }
+            if (typeof tx.enrollment?.updateMany === 'function') {
+                await tx.enrollment.updateMany({
+                    where: { group: { course: { instructorId: id } }, status: 'ACTIVE' },
+                    data: { status: 'ENDED', endDate: now },
+                });
+            }
+            if (typeof tx.session?.updateMany === 'function') {
+                await tx.session.updateMany({
+                    where: {
+                        group: { course: { instructorId: id } },
+                        status: { in: ['SCHEDULED', 'RESCHEDULED'] },
+                        startsAt: { gt: now },
+                    },
+                    data: { status: 'CANCELLED', cancelReason: 'تم تعطيل المدرس' },
+                });
+            }
+        }
+
+        return updatedInstructor;
     });
 
     const safeBefore = sanitizeInstructor(before);

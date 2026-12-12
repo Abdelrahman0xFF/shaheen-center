@@ -23,6 +23,14 @@ function formatDecimalAmount(value) {
     return new Prisma.Decimal(value ?? 0).toFixed(2);
 }
 
+function parsePeriodBoundary(value, isEnd = false) {
+    if (!value) return null;
+    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
+        return isEnd ? cairoDateEndUtc(value.trim()) : cairoDateStartUtc(value.trim());
+    }
+    return new Date(value);
+}
+
 function cairoYmd(date = new Date()) {
     return new Intl.DateTimeFormat('en-CA', { timeZone: CAIRO_TIMEZONE })
         .format(date)
@@ -92,7 +100,16 @@ async function sendReceiptNotification(payment) {
  * Shared cross-member contract consumed by Member 4's Reception QR Scan:
  * Returns { status: 'PAID' | 'DUE' | 'EXPIRED', lastPayment, periodEnd } in < 50ms.
  */
-export async function getStudentSubscriptionStatus(studentId, courseId) {
+export async function getStudentSubscriptionStatus(studentId, courseId, user = null) {
+    if (user) {
+        const student = await prisma.student.findFirst({
+            where: { id: studentId, deletedAt: null },
+            select: { id: true, branchId: true },
+        });
+        if (!student) throw new ApiError(404, 'الطالب غير موجود', 'STUDENT_NOT_FOUND');
+        assertBranchAccess(user, student.branchId);
+    }
+
     const now = new Date();
     const latestPayment = await prisma.payment.findFirst({
         where: {
@@ -135,17 +152,36 @@ async function assertStudentAndCourse(user, studentId, courseId) {
     const [student, course] = await Promise.all([
         prisma.student.findFirst({
             where: { id: studentId, deletedAt: null },
-            select: { id: true, name: true, phone: true, parentPhone: true, branchId: true },
+            select: {
+                id: true,
+                name: true,
+                phone: true,
+                parentPhone: true,
+                branchId: true,
+                branch: { select: { isActive: true } },
+            },
         }),
         prisma.course.findFirst({
             where: { id: courseId, isActive: true },
-            select: { id: true, subject: true, academicYear: true, fee: true },
+            select: {
+                id: true,
+                subject: true,
+                academicYear: true,
+                fee: true,
+                instructor: { select: { isActive: true } },
+            },
         }),
     ]);
 
     if (!student) throw new ApiError(404, 'الطالب غير موجود', 'STUDENT_NOT_FOUND');
     assertBranchAccess(user, student.branchId);
+    if (student.branch?.isActive === false) {
+        throw new ApiError(409, 'فرع الطالب غير نشط', 'BRANCH_INACTIVE');
+    }
     if (!course) throw new ApiError(404, 'الكورس غير موجود أو غير نشط', 'COURSE_NOT_FOUND');
+    if (course.instructor?.isActive === false) {
+        throw new ApiError(409, 'مدرس الكورس غير نشط', 'COURSE_INACTIVE');
+    }
 
     return { student, course };
 }
@@ -160,8 +196,8 @@ export async function createPayment(actor, data, { ipAddress = null } = {}) {
         amount: new Prisma.Decimal(data.amount).toFixed(2),
         method: data.method || 'CASH',
         status: 'COMPLETED',
-        periodStart: data.periodStart ? new Date(data.periodStart) : null,
-        periodEnd: data.periodEnd ? new Date(data.periodEnd) : null,
+        periodStart: parsePeriodBoundary(data.periodStart, false),
+        periodEnd: parsePeriodBoundary(data.periodEnd, true),
         sessionsCount: data.sessionsCount ?? null,
         notes: data.notes ? String(data.notes).trim() : null,
         paidAt: new Date(),
@@ -243,6 +279,9 @@ export async function voidPayment(actor, id, reason, { ipAddress = null } = {}) 
     if (before.status === 'VOIDED') {
         throw new ApiError(409, 'تم إلغاء هذا الإيصال بالفعل', 'ALREADY_VOIDED');
     }
+    if (before.status !== 'COMPLETED') {
+        throw new ApiError(409, 'لا يمكن إلغاء إلا الإيصالات المكتملة فقط', 'INVALID_STATE');
+    }
     if (before.cashClosingId) {
         throw new ApiError(
             409,
@@ -251,16 +290,43 @@ export async function voidPayment(actor, id, reason, { ipAddress = null } = {}) 
         );
     }
 
-    const updated = await prisma.payment.update({
-        where: { id },
-        data: {
-            status: 'VOIDED',
-            voidedAt: new Date(),
-            voidReason: String(reason).trim(),
-            voidedById: actor.id,
-        },
-        include: PAYMENT_INCLUDE,
-    });
+    const voidData = {
+        status: 'VOIDED',
+        voidedAt: new Date(),
+        voidReason: String(reason).trim(),
+        voidedById: actor.id,
+    };
+
+    let updated;
+    if (typeof prisma.$transaction === 'function') {
+        updated = await prisma.$transaction(async (tx) => {
+            if (typeof tx.payment?.updateMany === 'function') {
+                const res = await tx.payment.updateMany({
+                    where: { id, status: 'COMPLETED', cashClosingId: null },
+                    data: voidData,
+                });
+                if (res.count === 0) {
+                    throw new ApiError(
+                        409,
+                        'لا يمكن إلغاء الإيصال لأنه تم إقفاله أو تعديله بالفعل',
+                        'PAYMENT_VOID_CONFLICT',
+                    );
+                }
+                return tx.payment.findUnique({ where: { id }, include: PAYMENT_INCLUDE });
+            }
+            return tx.payment.update({
+                where: { id },
+                data: voidData,
+                include: PAYMENT_INCLUDE,
+            });
+        });
+    } else {
+        updated = await prisma.payment.update({
+            where: { id },
+            data: voidData,
+            include: PAYMENT_INCLUDE,
+        });
+    }
 
     await logAudit({
         userId: actor.id,
@@ -317,8 +383,10 @@ export async function createPaymobCheckout(actor, data, { ipAddress = null } = {
     }
 
     const { student, course } = await assertStudentAndCourse(actor, data.studentId, data.courseId);
-    const resolvedAmount = data.amount !== undefined ? data.amount : Number(course.fee);
-    if (!(resolvedAmount > 0)) {
+    const resolvedDecimal = new Prisma.Decimal(
+        data.amount !== undefined ? data.amount : course.fee,
+    );
+    if (!resolvedDecimal.gt(0)) {
         throw new ApiError(400, 'المبلغ غير صالح', 'VALIDATION_ERROR');
     }
 
@@ -326,11 +394,11 @@ export async function createPaymobCheckout(actor, data, { ipAddress = null } = {
         studentId: data.studentId,
         courseId: data.courseId,
         branchId: student.branchId,
-        amount: new Prisma.Decimal(resolvedAmount).toFixed(2),
+        amount: resolvedDecimal.toFixed(2),
         method: 'PAYMOB',
         status: 'PENDING',
-        periodStart: data.periodStart ? new Date(data.periodStart) : null,
-        periodEnd: data.periodEnd ? new Date(data.periodEnd) : null,
+        periodStart: parsePeriodBoundary(data.periodStart, false),
+        periodEnd: parsePeriodBoundary(data.periodEnd, true),
         sessionsCount: data.sessionsCount ?? null,
         notes: data.notes ? String(data.notes).trim() : null,
         paidAt: new Date(),
@@ -338,7 +406,7 @@ export async function createPaymobCheckout(actor, data, { ipAddress = null } = {
     });
 
     const { first, last } = splitName(student.name);
-    const amountCents = Math.round(Number(payment.amount) * 100);
+    const amountCents = new Prisma.Decimal(payment.amount).mul(100).toDecimalPlaces(0).toNumber();
 
     let intentionData;
     try {
@@ -511,6 +579,10 @@ export async function handlePaymobWebhook(payload, queryHmac = null, { ipAddress
         throw new ApiError(404, 'سجل الدفع غير موجود', 'RECORD_NOT_FOUND');
     }
 
+    if (payment.status === 'VOIDED') {
+        throw new ApiError(409, 'لا يمكن تعديل إيصال ملغي', 'PAYMENT_VOIDED');
+    }
+
     // Idempotent handling: already completed or already recorded same transaction.
     if (
         payment.status === 'COMPLETED' ||
@@ -521,6 +593,19 @@ export async function handlePaymobWebhook(payload, queryHmac = null, { ipAddress
 
     if (asBool(obj.pending)) {
         return { processed: false, pending: true, payment };
+    }
+
+    const expectedAmountCents = new Prisma.Decimal(payment.amount)
+        .mul(100)
+        .toDecimalPlaces(0)
+        .toNumber();
+    if (
+        (obj.amount_cents !== undefined &&
+            obj.amount_cents !== null &&
+            Number(obj.amount_cents) !== expectedAmountCents) ||
+        (obj.currency && String(obj.currency).toUpperCase() !== 'EGP')
+    ) {
+        throw new ApiError(400, 'عدم تطابق مبلغ أو عملة المعاملة مع الإيصال', 'AMOUNT_MISMATCH');
     }
 
     const isSuccess = asBool(obj.success) && !asBool(obj.is_voided) && !asBool(obj.is_refunded);

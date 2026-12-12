@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '../config/prisma.js';
 import { ApiError } from '../middlewares/errorHandler.js';
 import { logAudit } from '../utils/auditLogger.js';
@@ -190,7 +191,7 @@ export async function createCourse(actor, data, { ipAddress = null } = {}) {
             instructorId: data.instructorId,
             subject: data.subject.trim(),
             academicYear: data.academicYear.trim(),
-            fee: Number(data.fee).toFixed(2),
+            fee: new Prisma.Decimal(data.fee).toFixed(2),
             isActive: data.isActive ?? true,
         },
         include: COURSE_INCLUDE,
@@ -248,18 +249,58 @@ export async function updateCourse(actor, id, data, { ipAddress = null } = {}) {
         }
     }
 
+    if (data.isActive === true && !before.isActive) {
+        await assertActiveInstructor(data.instructorId ?? before.instructorId, actor);
+    }
+
     const updateData = {};
     if (data.instructorId !== undefined) updateData.instructorId = data.instructorId;
     if (data.subject !== undefined) updateData.subject = data.subject.trim();
     if (data.academicYear !== undefined) updateData.academicYear = data.academicYear.trim();
-    if (data.fee !== undefined) updateData.fee = Number(data.fee).toFixed(2);
+    if (data.fee !== undefined) updateData.fee = new Prisma.Decimal(data.fee).toFixed(2);
     if (data.isActive !== undefined) updateData.isActive = Boolean(data.isActive);
 
-    const updated = await prisma.course.update({
-        where: { id },
-        data: updateData,
-        include: COURSE_INCLUDE,
-    });
+    const runUpdate = async (tx) => {
+        const result = await tx.course.update({
+            where: { id },
+            data: updateData,
+            include: COURSE_INCLUDE,
+        });
+
+        // Cascade disable: deactivating a course disables its active groups, ends enrollments, and cancels future sessions.
+        if (data.isActive === false) {
+            const now = new Date();
+            if (typeof tx.group?.updateMany === 'function') {
+                await tx.group.updateMany({
+                    where: { courseId: id, isActive: true },
+                    data: { isActive: false },
+                });
+            }
+            if (typeof tx.enrollment?.updateMany === 'function') {
+                await tx.enrollment.updateMany({
+                    where: { group: { courseId: id }, status: 'ACTIVE' },
+                    data: { status: 'ENDED', endDate: now },
+                });
+            }
+            if (typeof tx.session?.updateMany === 'function') {
+                await tx.session.updateMany({
+                    where: {
+                        group: { courseId: id },
+                        status: { in: ['SCHEDULED', 'RESCHEDULED'] },
+                        startsAt: { gt: now },
+                    },
+                    data: { status: 'CANCELLED', cancelReason: 'تم تعطيل المادة الدراسية' },
+                });
+            }
+        }
+
+        return result;
+    };
+
+    const updated =
+        typeof prisma.$transaction === 'function'
+            ? await prisma.$transaction(runUpdate)
+            : await runUpdate(prisma);
 
     const serializedBefore = serializeCourse(before);
     const serializedAfter = serializeCourse(updated);

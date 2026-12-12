@@ -30,8 +30,16 @@ const transferSchema = z.object({
 // Member 3 (Marco) — FR-ENR-01..03, FR-ORG-06
 router.use(authenticate, enforceBranchScope);
 
-router.get('/available-groups', enrollmentsController.getAvailableGroups);
-router.get('/', enrollmentsController.listEnrollments);
+router.get(
+    '/available-groups',
+    authorizeRoles('ADMIN', 'BRANCH_MANAGER', 'SECRETARY'),
+    enrollmentsController.getAvailableGroups,
+);
+router.get(
+    '/',
+    authorizeRoles('ADMIN', 'BRANCH_MANAGER', 'SECRETARY', 'INSTRUCTOR'),
+    enrollmentsController.listEnrollments,
+);
 router.post(
     '/',
     authorizeRoles('ADMIN', 'BRANCH_MANAGER', 'SECRETARY'),

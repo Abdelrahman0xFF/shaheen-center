@@ -476,7 +476,7 @@ async function loadValidatedRoomAndCourse({ roomId, courseId, academicTermId }) 
         academicTermId
             ? prisma.academicTerm.findUnique({
                   where: { id: academicTermId },
-                  select: { id: true, name: true },
+                  select: { id: true, name: true, isActive: true },
               })
             : Promise.resolve(null),
     ]);
@@ -494,6 +494,9 @@ async function loadValidatedRoomAndCourse({ roomId, courseId, academicTermId }) 
     if (academicTermId && !term) {
         throw new ApiError(404, 'الفصل الدراسي غير موجود', 'TERM_NOT_FOUND');
     }
+    if (term && term.isActive === false) {
+        throw new ApiError(400, 'الفصل الدراسي غير نشط', 'TERM_INACTIVE');
+    }
 
     return { room, course, term };
 }
@@ -506,6 +509,14 @@ export async function createGroup(user, data, { ipAddress = null } = {}) {
     });
 
     assertBranchAccess(user, room.branchId);
+
+    if (typeof room.capacity === 'number' && data.capacity > room.capacity) {
+        throw new ApiError(
+            400,
+            `سعة المجموعة (${data.capacity}) تتجاوز سعة القاعة (${room.capacity})`,
+            'CAPACITY_EXCEEDS_ROOM',
+        );
+    }
 
     const isActive = data.isActive ?? true;
     if (isActive) {
@@ -580,8 +591,14 @@ export async function updateGroup(user, id, data, { ipAddress = null } = {}) {
     }
 
     let targetInstructorId = before.course.instructorId;
+    let targetRoomCapacity = before.room?.capacity;
 
-    if (nextRoomId !== before.roomId || nextCourseId !== before.courseId || data.academicTermId) {
+    if (
+        nextRoomId !== before.roomId ||
+        nextCourseId !== before.courseId ||
+        data.academicTermId ||
+        (nextIsActive && !before.isActive)
+    ) {
         const { room, course } = await loadValidatedRoomAndCourse({
             roomId: nextRoomId,
             courseId: nextCourseId,
@@ -589,6 +606,16 @@ export async function updateGroup(user, id, data, { ipAddress = null } = {}) {
         });
         assertBranchAccess(user, room.branchId);
         targetInstructorId = course.instructorId;
+        targetRoomCapacity = room.capacity;
+    }
+
+    const nextCapacity = data.capacity !== undefined ? data.capacity : before.capacity;
+    if (typeof targetRoomCapacity === 'number' && nextCapacity > targetRoomCapacity) {
+        throw new ApiError(
+            400,
+            `سعة المجموعة (${nextCapacity}) تتجاوز سعة القاعة (${targetRoomCapacity})`,
+            'CAPACITY_EXCEEDS_ROOM',
+        );
     }
 
     if (nextIsActive) {
@@ -614,11 +641,41 @@ export async function updateGroup(user, id, data, { ipAddress = null } = {}) {
     if (data.capacity !== undefined) updateData.capacity = data.capacity;
     if (data.isActive !== undefined) updateData.isActive = nextIsActive;
 
-    const updated = await prisma.group.update({
-        where: { id },
-        data: updateData,
-        include: GROUP_INCLUDE,
-    });
+    const isDeactivating = data.isActive === false && before.isActive;
+    let updated;
+    if (isDeactivating && typeof prisma.$transaction === 'function') {
+        const now = new Date();
+        updated = await prisma.$transaction(async (tx) => {
+            const grp = await tx.group.update({
+                where: { id },
+                data: updateData,
+                include: GROUP_INCLUDE,
+            });
+            if (typeof tx.enrollment?.updateMany === 'function') {
+                await tx.enrollment.updateMany({
+                    where: { groupId: id, status: 'ACTIVE' },
+                    data: { status: 'ENDED', endedAt: now },
+                });
+            }
+            if (typeof tx.session?.updateMany === 'function') {
+                await tx.session.updateMany({
+                    where: {
+                        groupId: id,
+                        status: { in: ['SCHEDULED', 'RESCHEDULED'] },
+                        startsAt: { gt: now },
+                    },
+                    data: { status: 'CANCELLED' },
+                });
+            }
+            return grp;
+        });
+    } else {
+        updated = await prisma.group.update({
+            where: { id },
+            data: updateData,
+            include: GROUP_INCLUDE,
+        });
+    }
 
     const serializedBefore = serializeGroup(before);
     const serializedAfter = serializeGroup(updated);
@@ -645,9 +702,29 @@ export async function generateSessions(user, groupId, data = {}, { ipAddress = n
     const group = await prisma.group.findUnique({
         where: { id: groupId },
         include: {
-            room: { select: { id: true, branchId: true, name: true } },
-            course: { select: { id: true, subject: true } },
-            academicTerm: { select: { id: true, name: true, startDate: true, endDate: true } },
+            room: {
+                select: {
+                    id: true,
+                    branchId: true,
+                    name: true,
+                    isActive: true,
+                    branch: { select: { isActive: true } },
+                },
+            },
+            course: {
+                select: {
+                    id: true,
+                    subject: true,
+                    isActive: true,
+                    instructorId: true,
+                    instructor: {
+                        select: { isActive: true, user: { select: { isActive: true } } },
+                    },
+                },
+            },
+            academicTerm: {
+                select: { id: true, name: true, startDate: true, endDate: true, isActive: true },
+            },
         },
     });
     if (!group) throw NOT_FOUND();
@@ -656,6 +733,19 @@ export async function generateSessions(user, groupId, data = {}, { ipAddress = n
 
     if (!group.isActive) {
         throw new ApiError(409, 'لا يمكن توليد حصص لمجموعة غير نشطة', 'GROUP_INACTIVE');
+    }
+    if (group.room.isActive === false || group.room.branch?.isActive === false) {
+        throw new ApiError(409, 'القاعة أو الفرع غير نشط', 'ROOM_INACTIVE');
+    }
+    if (
+        group.course?.isActive === false ||
+        group.course?.instructor?.isActive === false ||
+        group.course?.instructor?.user?.isActive === false
+    ) {
+        throw new ApiError(409, 'المادة أو المدرس غير نشط', 'COURSE_INACTIVE');
+    }
+    if (group.academicTerm && group.academicTerm.isActive === false && !data.academicTermId) {
+        throw new ApiError(409, 'الفصل الدراسي للمجموعة غير نشط', 'TERM_INACTIVE');
     }
 
     let fromDateStr = data.fromDate || null;
@@ -706,17 +796,29 @@ export async function generateSessions(user, groupId, data = {}, { ipAddress = n
         );
     }
 
-    const [holidays, existingSessions] = await Promise.all([
+    const sessionConflictOr = [{ groupId: group.id }, { roomId: group.roomId }];
+    if (group.course?.instructorId) {
+        sessionConflictOr.push({ group: { course: { instructorId: group.course.instructorId } } });
+    }
+
+    const [holidays, relatedSessions] = await Promise.all([
         prisma.holiday.findMany({
             where: { date: { gte: rangeStartUtc, lte: rangeEndUtc } },
             select: { date: true, name: true },
         }),
         prisma.session.findMany({
             where: {
-                groupId: group.id,
                 date: { gte: rangeStartUtc, lte: rangeEndUtc },
+                OR: sessionConflictOr,
             },
-            select: { date: true, startsAt: true },
+            select: {
+                groupId: true,
+                roomId: true,
+                date: true,
+                startsAt: true,
+                endsAt: true,
+                status: true,
+            },
         }),
     ]);
 
@@ -725,6 +827,16 @@ export async function generateSessions(user, groupId, data = {}, { ipAddress = n
         const key = formatDateYmdFromUtc(h.date);
         if (!holidayMap.has(key)) holidayMap.set(key, h.name);
     }
+
+    const existingSessions = relatedSessions.filter(
+        (s) => s.groupId === undefined || s.groupId === group.id,
+    );
+    const otherActiveSessions = relatedSessions.filter(
+        (s) =>
+            s.groupId !== undefined &&
+            s.groupId !== group.id &&
+            (s.status === 'SCHEDULED' || s.status === 'RESCHEDULED'),
+    );
 
     const existingKeys = new Set(
         existingSessions.map((s) => `${formatDateYmdFromUtc(s.date)}|${s.startsAt.toISOString()}`),
@@ -757,6 +869,18 @@ export async function generateSessions(user, groupId, data = {}, { ipAddress = n
         if (existingKeys.has(key)) {
             skippedExistingCount += 1;
             continue;
+        }
+
+        const conflictingSession = otherActiveSessions.find(
+            (s) => s.startsAt < endsAt && s.endsAt > startsAt,
+        );
+        if (conflictingSession) {
+            throw new ApiError(
+                409,
+                `تعارض في جدول الحصص بتاريخ ${dateStr} مع حصة أخرى في نفس القاعة أو لنفس المدرس`,
+                'SESSION_CONFLICT',
+                { date: dateStr, conflictingGroupId: conflictingSession.groupId },
+            );
         }
 
         sessionsToCreate.push({

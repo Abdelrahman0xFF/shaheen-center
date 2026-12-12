@@ -154,4 +154,20 @@ describe('branch access utilities', () => {
             expect(assertRecordAccess(student, { id: 'rec-1', userId: 'stud-1' })).toBe(true);
         });
     });
+
+    describe('applyBranchFilter multi-branch narrowing', () => {
+        it('preserves caller-supplied branchId when it is within user scope', () => {
+            const multiBranchMgr = { id: 'mgr-m', role: 'BRANCH_MANAGER', branchIds: ['b1', 'b2'] };
+            expect(applyBranchFilter(multiBranchMgr, { branchId: 'b2' })).toEqual({
+                branchId: 'b2',
+            });
+        });
+
+        it('overrides caller-supplied branchId when it is outside user scope', () => {
+            const multiBranchMgr = { id: 'mgr-m', role: 'BRANCH_MANAGER', branchIds: ['b1', 'b2'] };
+            expect(applyBranchFilter(multiBranchMgr, { branchId: 'b99' })).toEqual({
+                branchId: { in: ['b1', 'b2'] },
+            });
+        });
+    });
 });

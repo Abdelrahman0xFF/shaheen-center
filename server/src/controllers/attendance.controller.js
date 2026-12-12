@@ -43,6 +43,7 @@ export const closeSessionAttendance = asyncHandler(async (req, res) => {
         req.params.sessionId,
         req.user,
         req.branchScope,
+        { ipAddress: getClientIp(req) },
     );
 
     return sendSuccess(res, {

@@ -245,4 +245,49 @@ describe('payments.service', () => {
             code: 'INVALID_SIGNATURE',
         });
     });
+
+    it('enforces branch isolation on getStudentSubscriptionStatus when user is provided', async () => {
+        prismaMock.student.findFirst.mockResolvedValueOnce({
+            id: 'stu-other',
+            branchId: 'b-other',
+        });
+
+        await expect(
+            getStudentSubscriptionStatus('stu-other', 'crs-1', secretaryB1),
+        ).rejects.toMatchObject({ statusCode: 403, code: 'BRANCH_FORBIDDEN' });
+    });
+
+    it('rejects voiding a PENDING payment with 409 INVALID_STATE', async () => {
+        prismaMock.payment.findUnique.mockResolvedValueOnce({
+            id: 'pay-pending',
+            branchId: 'b-1',
+            status: 'PENDING',
+            cashClosingId: null,
+            amount: '300.00',
+        });
+
+        await expect(voidPayment(admin, 'pay-pending', 'test')).rejects.toMatchObject({
+            statusCode: 409,
+            code: 'INVALID_STATE',
+        });
+    });
+
+    it('rejects payment creation when course instructor or student branch is inactive', async () => {
+        prismaMock.student.findFirst.mockResolvedValueOnce({
+            id: 'stu-1',
+            name: 'أحمد',
+            branchId: 'b-1',
+            branch: { isActive: false },
+        });
+        prismaMock.course.findFirst.mockResolvedValueOnce({
+            id: 'crs-1',
+            subject: 'فيزياء',
+            fee: '350.00',
+            instructor: { isActive: true },
+        });
+
+        await expect(
+            createPayment(secretaryB1, { studentId: 'stu-1', courseId: 'crs-1', amount: 350 }),
+        ).rejects.toMatchObject({ statusCode: 409, code: 'BRANCH_INACTIVE' });
+    });
 });

@@ -70,6 +70,11 @@ export function applyBranchFilter(user, where = {}, field = 'branchId') {
     const scope = getBranchScope(user);
     if (scope === null) return { ...where };
 
+    const requested = where[field];
+    if (typeof requested === 'string' && scope.includes(requested)) {
+        return { ...where, [field]: requested };
+    }
+
     return { ...where, [field]: { in: scope } };
 }
 
@@ -233,6 +238,10 @@ export function applyBranchFilterFor(user, where = {}, resource) {
     const direct = branchField(resource);
 
     if (direct) {
+        const requested = base[direct];
+        if (typeof requested === 'string' && scope.includes(requested)) {
+            return { ...base, [direct]: requested };
+        }
         return { ...base, [direct]: inScope };
     }
 

@@ -748,7 +748,12 @@ export async function markManualAttendance(
  * (FR-ATT-07). The session row lock serializes closure with QR/manual writes;
  * `absenceProcessedAt` makes repeated closures idempotent.
  */
-export async function closeSessionAttendance(sessionId, user, branchScope) {
+export async function closeSessionAttendance(
+    sessionId,
+    user,
+    branchScope,
+    { ipAddress = null } = {},
+) {
     if (!user || !CLOSE_SESSION_ROLES.has(user.role)) {
         throw new ApiError(403, 'ليس لديك صلاحية تنفيذ هذا الإجراء', 'FORBIDDEN');
     }
@@ -907,6 +912,7 @@ export async function closeSessionAttendance(sessionId, user, branchScope) {
                         excused: summary.excused,
                     },
                 },
+                ...(ipAddress ? { ipAddress } : {}),
                 tx,
             });
         }

@@ -315,6 +315,20 @@ export async function getSessionById(user, id) {
     });
     if (!session) throw NOT_FOUND();
 
+    if (user?.role === 'STUDENT') {
+        const enrolled = await prisma.enrollment.findFirst({
+            where: {
+                groupId: session.groupId,
+                student: { userId: user.id, deletedAt: null },
+            },
+            select: { id: true },
+        });
+        if (!enrolled) {
+            throw new ApiError(403, 'لا يمكنك الوصول إلى هذه الحصة', 'FORBIDDEN');
+        }
+        return serializeSession(session);
+    }
+
     assertRecordAccess(user, session, {
         branchId: session.room?.branchId,
         ownerUserId: session.group?.course?.instructor?.userId,
