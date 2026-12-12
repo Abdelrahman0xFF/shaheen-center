@@ -13,29 +13,46 @@ export function formatEgp(amount) {
     }).format(Number.isNaN(numeric) ? 0 : numeric);
 }
 
+function toValidDate(value) {
+    if (value === null || value === undefined || value === '') return null;
+
+    if (value instanceof Date) {
+        return Number.isNaN(value.getTime()) ? null : value;
+    }
+
+    if (typeof value !== 'string' && typeof value !== 'number') return null;
+
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date;
+}
+
 /**
  * Formats UTC ISO timestamp to Africa/Cairo date.
  */
-export function formatDateCairo(isoDate) {
-    if (!isoDate) return '—';
+export function formatDateCairo(isoDate, fallback = '—') {
+    const date = toValidDate(isoDate);
+    if (!date) return fallback;
+
     return new Intl.DateTimeFormat('ar-EG', {
         timeZone: CAIRO_TIMEZONE,
         year: 'numeric',
         month: 'short',
         day: 'numeric',
-    }).format(new Date(isoDate));
+    }).format(date);
 }
 
 /**
  * Formats UTC ISO timestamp to Africa/Cairo time (HH:MM).
  */
-export function formatTimeCairo(isoDate) {
-    if (!isoDate) return '—';
+export function formatTimeCairo(isoDate, fallback = '—') {
+    const date = toValidDate(isoDate);
+    if (!date) return fallback;
+
     return new Intl.DateTimeFormat('ar-EG', {
         timeZone: CAIRO_TIMEZONE,
         hour: '2-digit',
         minute: '2-digit',
-    }).format(new Date(isoDate));
+    }).format(date);
 }
 
 export function isValidEgyptianPhone(phone) {

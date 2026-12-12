@@ -79,6 +79,7 @@ export function StudentsPage() {
     }, []);
 
     const canCreate = ['ADMIN', 'BRANCH_MANAGER', 'SECRETARY'].includes(user?.role);
+    const isInstructor = user?.role === 'INSTRUCTOR';
 
     const columns = [
         {
@@ -95,15 +96,19 @@ export function StudentsPage() {
                 </div>
             ),
         },
-        {
-            key: 'parentPhone',
-            header: 'ولي الأمر',
-            render: (row) => (
-                <span className="inline-block text-sm text-ink-700" dir="ltr">
-                    {row.parentPhone}
-                </span>
-            ),
-        },
+        ...(!isInstructor
+            ? [
+                  {
+                      key: 'parentPhone',
+                      header: 'ولي الأمر',
+                      render: (row) => (
+                          <span className="inline-block text-sm text-ink-700" dir="ltr">
+                              {row.parentPhone}
+                          </span>
+                      ),
+                  },
+              ]
+            : []),
         {
             key: 'branch',
             header: 'الفرع',
@@ -118,15 +123,19 @@ export function StudentsPage() {
                 </Badge>
             ),
         },
-        {
-            key: 'enrollments',
-            header: 'الاشتراكات النشطة',
-            render: (row) => (
-                <Badge variant={row._count?.enrollments > 0 ? 'paid' : 'late'}>
-                    {row._count?.enrollments || 0} مجموعة
-                </Badge>
-            ),
-        },
+        ...(!isInstructor
+            ? [
+                  {
+                      key: 'enrollments',
+                      header: 'الاشتراكات النشطة',
+                      render: (row) => (
+                          <Badge variant={row._count?.enrollments > 0 ? 'paid' : 'late'}>
+                              {row._count?.enrollments || 0} مجموعة
+                          </Badge>
+                      ),
+                  },
+              ]
+            : []),
         {
             key: 'actions',
             header: 'الإجراءات',
