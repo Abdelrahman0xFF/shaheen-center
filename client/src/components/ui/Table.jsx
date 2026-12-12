@@ -8,14 +8,14 @@ export function Table({
     // Children form (explicit <thead>/<tbody>) takes precedence when provided.
     if (children) {
         return (
-            <div className="overflow-x-auto rounded-xl border border-surface-border bg-surface-card">
+            <div className="table-shell overflow-x-auto rounded-xl border border-surface-border bg-surface-card">
                 <table className="data-table">{children}</table>
             </div>
         );
     }
 
     return (
-        <div className="overflow-x-auto rounded-xl border border-surface-border bg-surface-card">
+        <div className="table-shell overflow-x-auto rounded-xl border border-surface-border bg-surface-card">
             <table className="data-table">
                 <thead className="border-b border-surface-border bg-surface-bg text-xs font-bold text-ink-600">
                     <tr>

@@ -187,7 +187,7 @@ describe('StaffPage', () => {
         fireEvent.click(await within(dialog).findByLabelText('فرع أ'));
 
         // invalid email rejected client-side
-        fireEvent.change(within(dialog).getByLabelText('البريد الإلكتروني / Email'), {
+        fireEvent.change(within(dialog).getByLabelText('البريد الإلكتروني'), {
             target: { value: 'not-an-email' },
         });
         fireEvent.click(within(dialog).getByRole('button', { name: 'حفظ' }));
@@ -195,7 +195,7 @@ describe('StaffPage', () => {
         expect(createStaff).not.toHaveBeenCalled();
 
         // valid email, normalized to lowercase, sent in existing `username` field
-        fireEvent.change(within(dialog).getByLabelText('البريد الإلكتروني / Email'), {
+        fireEvent.change(within(dialog).getByLabelText('البريد الإلكتروني'), {
             target: { value: '  Branch1@Example.com  ' },
         });
         fireEvent.click(within(dialog).getByRole('button', { name: 'حفظ' }));

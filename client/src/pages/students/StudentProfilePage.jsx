@@ -312,6 +312,8 @@ export function StudentProfilePage() {
     const isInstructor = user?.role === 'INSTRUCTOR';
     const [student, setStudent] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [profileError, setProfileError] = useState('');
+    const [actionError, setActionError] = useState('');
     const [activeTab, setActiveTab] = useState('info');
 
     const [isEditOpen, setIsEditOpen] = useState(false);
@@ -328,11 +330,13 @@ export function StudentProfilePage() {
 
     const fetchProfile = useCallback(async () => {
         setLoading(true);
+        setProfileError('');
         try {
             const res = await api.get(`/students/${id}`);
             setStudent(res.data?.data || null);
-        } catch {
+        } catch (err) {
             setStudent(null);
+            setProfileError(err?.response?.data?.error?.message || 'تعذر تحميل ملف الطالب');
         } finally {
             setLoading(false);
         }
@@ -386,9 +390,12 @@ export function StudentProfilePage() {
 
     async function handleRegenerateQr() {
         setRegenerating(true);
+        setActionError('');
         try {
             await api.post(`/students/${id}/regenerate-qr`);
             await fetchProfile();
+        } catch (err) {
+            setActionError(err?.response?.data?.error?.message || 'تعذر إعادة توليد كارت الحضور');
         } finally {
             setRegenerating(false);
         }
@@ -401,7 +408,7 @@ export function StudentProfilePage() {
     if (loading) {
         return (
             <Card>
-                <div className="py-12 text-center text-text-muted">جاري تحميل ملف الطالب...</div>
+                <div className="py-12 text-center text-ink-600">جاري تحميل ملف الطالب...</div>
             </Card>
         );
     }
@@ -410,8 +417,8 @@ export function StudentProfilePage() {
         return (
             <EmptyState
                 icon={User}
-                title="الطالب غير موجود"
-                description="لم يتم العثور على بيانات هذا الطالب أو تم حذفه."
+                title={profileError ? 'تعذر تحميل ملف الطالب' : 'الطالب غير موجود'}
+                description={profileError || 'لم يتم العثور على بيانات هذا الطالب أو تم حذفه.'}
             />
         );
     }
@@ -450,6 +457,15 @@ export function StudentProfilePage() {
                 }
             />
 
+            {actionError && (
+                <div
+                    role="alert"
+                    className="rounded-xl border border-status-due/30 bg-status-due-bg px-4 py-3 text-sm font-medium text-status-due"
+                >
+                    {actionError}
+                </div>
+            )}
+
             <div className="flex flex-wrap gap-2 border-b border-surface-border pb-2">
                 {visibleTabs.map((tab) => {
                     const Icon = tab.icon;
@@ -476,18 +492,18 @@ export function StudentProfilePage() {
                 <Card>
                     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                         <div>
-                            <div className="text-xs text-ink-500">اسم الطالب</div>
+                            <div className="text-xs text-ink-600">اسم الطالب</div>
                             <div className="mt-1 font-semibold text-ink-900">{student.name}</div>
                         </div>
                         <div>
-                            <div className="text-xs text-ink-500">موبايل الطالب</div>
+                            <div className="text-xs text-ink-600">موبايل الطالب</div>
                             <div className="mt-1 font-semibold text-ink-900" dir="ltr">
                                 {student.phone}
                             </div>
                         </div>
                         {!isInstructor && (
                             <div>
-                                <div className="text-xs text-ink-500">ولي الأمر</div>
+                                <div className="text-xs text-ink-600">ولي الأمر</div>
                                 <div className="mt-1 font-semibold text-ink-900">
                                     {student.parent?.name || 'غير مسجل'} (
                                     <span dir="ltr">{student.parentPhone}</span>)
@@ -495,7 +511,7 @@ export function StudentProfilePage() {
                             </div>
                         )}
                         <div>
-                            <div className="text-xs text-ink-500">الفرع والسنة الدراسية</div>
+                            <div className="text-xs text-ink-600">الفرع والسنة الدراسية</div>
                             <div className="mt-1 font-semibold text-ink-900">
                                 {student.branch?.name} —{' '}
                                 {ACADEMIC_YEAR_LABELS[student.academicYear] || student.academicYear}
@@ -503,7 +519,7 @@ export function StudentProfilePage() {
                         </div>
                         {user?.role === 'ADMIN' && (
                             <div>
-                                <div className="text-xs text-ink-500">
+                                <div className="text-xs text-ink-600">
                                     الرقم القومي (مدير النظام فقط)
                                 </div>
                                 <div className="mt-1 font-semibold text-ink-900" dir="ltr">
@@ -518,9 +534,7 @@ export function StudentProfilePage() {
             {activeTab === 'enrollments' && (
                 <Card>
                     <div className="mb-4 flex items-center justify-between">
-                        <h3 className="text-base font-bold text-text-primary">
-                            المجموعات والاشتراكات
-                        </h3>
+                        <h3 className="text-base font-bold text-ink-900">المجموعات والاشتراكات</h3>
                         {canManage && (
                             <Button
                                 size="sm"
@@ -550,7 +564,7 @@ export function StudentProfilePage() {
                                             <div className="font-semibold text-ink-900">
                                                 {enr.group?.name} — {enr.group?.course?.subject}
                                             </div>
-                                            <div className="text-xs text-ink-500">
+                                            <div className="text-xs text-ink-600">
                                                 المدرس:{' '}
                                                 {enr.group?.course?.instructor?.user?.name || '—'} •
                                                 القاعة: {enr.group?.room?.name || '—'}
@@ -606,10 +620,10 @@ export function StudentProfilePage() {
                                         className="flex items-center justify-between rounded-xl border border-surface-border p-3"
                                     >
                                         <div>
-                                            <div className="font-medium text-text-primary">
+                                            <div className="font-medium text-ink-900">
                                                 {att.session?.group?.name || 'حصة'}
                                             </div>
-                                            <div className="text-xs text-ink-500">
+                                            <div className="text-xs text-ink-600">
                                                 {new Date(
                                                     att.scannedAt || att.createdAt,
                                                 ).toLocaleString('ar-EG', {
@@ -617,9 +631,21 @@ export function StudentProfilePage() {
                                                 })}
                                             </div>
                                         </div>
-                                        <Badge variant={att.status === 'PRESENT' ? 'paid' : 'late'}>
-                                            {att.status === 'PRESENT' ? 'حاضر' : att.status}
-                                        </Badge>
+                                        {(() => {
+                                            const attMap = {
+                                                PRESENT: { variant: 'paid', label: 'حاضر' },
+                                                LATE: { variant: 'late', label: 'متأخر' },
+                                                ABSENT: { variant: 'due', label: 'غائب' },
+                                                EXCUSED: { variant: 'info', label: 'بعذر' },
+                                            };
+                                            const badge = attMap[att.status] || {
+                                                variant: 'neutral',
+                                                label: att.status,
+                                            };
+                                            return (
+                                                <Badge variant={badge.variant}>{badge.label}</Badge>
+                                            );
+                                        })()}
                                     </div>
                                 ))}
                             </div>
@@ -644,10 +670,10 @@ export function StudentProfilePage() {
                                     className="flex items-center justify-between rounded-xl border border-surface-border p-3"
                                 >
                                     <div>
-                                        <div className="font-semibold text-text-primary">
+                                        <div className="font-semibold text-ink-900">
                                             {pay.amount} ج.م
                                         </div>
-                                        <div className="text-xs text-text-muted">
+                                        <div className="text-xs text-ink-600">
                                             {new Date(pay.paidAt).toLocaleDateString('ar-EG', {
                                                 timeZone: 'Africa/Cairo',
                                             })}
@@ -679,10 +705,34 @@ export function StudentProfilePage() {
                                     className="rounded-xl border border-surface-border p-3"
                                 >
                                     <div className="flex items-center justify-between">
-                                        <span className="font-medium text-text-primary">
-                                            {ntf.type}
+                                        <span className="font-medium text-ink-900">
+                                            {{
+                                                ARRIVAL: 'إشعار حضور',
+                                                ABSENCE: 'تنبيه غياب',
+                                                PAYMENT_RECEIPT: 'إيصال سداد',
+                                                PAYMENT_REMINDER: 'تذكير سداد',
+                                                ANNOUNCEMENT: 'إعلان',
+                                                MANUAL: 'رسالة يدوية',
+                                            }[ntf.type] || ntf.type}
                                         </span>
-                                        <Badge variant="neutral">{ntf.status}</Badge>
+                                        <Badge
+                                            variant={
+                                                ntf.status === 'SENT'
+                                                    ? 'paid'
+                                                    : ntf.status === 'FAILED'
+                                                      ? 'due'
+                                                      : ntf.status === 'QUEUED'
+                                                        ? 'late'
+                                                        : 'neutral'
+                                            }
+                                        >
+                                            {{
+                                                SENT: 'تم الإرسال',
+                                                FAILED: 'فشل الإرسال',
+                                                QUEUED: 'قيد الانتظار',
+                                                OPTED_OUT: 'موقوف',
+                                            }[ntf.status] || ntf.status}
+                                        </Badge>
                                     </div>
                                     <p className="mt-1 text-sm text-ink-600">
                                         {ntf.messageBody || ntf.body}

@@ -1227,7 +1227,7 @@ export function GroupsPage() {
                     })()}
 
                     {groupModal?.id && (
-                        <label className="flex items-center gap-2 text-sm font-medium text-ink-800">
+                        <label className="flex items-center gap-2 text-sm font-medium text-ink-900">
                             <input
                                 type="checkbox"
                                 checked={groupForm.isActive}
@@ -1412,7 +1412,7 @@ export function GroupsPage() {
                     </div>
 
                     {courseModal?.id && (
-                        <label className="flex items-center gap-2 text-sm font-medium text-ink-800">
+                        <label className="flex items-center gap-2 text-sm font-medium text-ink-900">
                             <input
                                 type="checkbox"
                                 checked={courseForm.isActive}
@@ -1561,7 +1561,7 @@ export function GroupsPage() {
                     />
 
                     {instructorModal?.id && (
-                        <label className="flex items-center gap-2 text-sm font-medium text-ink-800">
+                        <label className="flex items-center gap-2 text-sm font-medium text-ink-900">
                             <input
                                 type="checkbox"
                                 checked={instructorForm.isActive}

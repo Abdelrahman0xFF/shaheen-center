@@ -3,11 +3,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api/client';
 import {
+    Alert,
     Badge,
     Button,
     Card,
     EmptyState,
     Input,
+    LoadingState,
     PageHeader,
     Select,
     Table,
@@ -41,19 +43,24 @@ export function StudentsPage() {
     const [academicYear, setAcademicYear] = useState('');
     const [page, setPage] = useState(1);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
 
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [qrStudent, setQrStudent] = useState(null);
 
+    const canCreate = ['ADMIN', 'BRANCH_MANAGER', 'SECRETARY'].includes(user?.role);
+    const isInstructor = user?.role === 'INSTRUCTOR';
+
     const fetchStudents = useCallback(async () => {
         setLoading(true);
+        setError('');
         try {
             const res = await api.get('/students', {
                 params: {
                     page,
                     limit: 20,
                     ...(search.trim() ? { search: search.trim() } : {}),
-                    ...(branchId ? { branchId } : {}),
+                    ...(!isInstructor && branchId ? { branchId } : {}),
                     ...(academicYear ? { academicYear } : {}),
                 },
             });
@@ -61,25 +68,27 @@ export function StudentsPage() {
             if (res.data?.meta) {
                 setMeta(res.data.meta);
             }
-        } catch {
+        } catch (err) {
             setStudents([]);
+            setError(err?.response?.data?.error?.message || 'تعذر تحميل قائمة الطلاب');
         } finally {
             setLoading(false);
         }
-    }, [page, search, branchId, academicYear]);
+    }, [page, search, branchId, academicYear, isInstructor]);
 
     useEffect(() => {
         fetchStudents();
     }, [fetchStudents]);
 
     useEffect(() => {
+        if (isInstructor) {
+            setBranches([]);
+            return;
+        }
         api.get('/branches', { params: { limit: 100 } })
             .then((res) => setBranches(res.data?.data || []))
             .catch(() => setBranches([]));
-    }, []);
-
-    const canCreate = ['ADMIN', 'BRANCH_MANAGER', 'SECRETARY'].includes(user?.role);
-    const isInstructor = user?.role === 'INSTRUCTOR';
+    }, [isInstructor]);
 
     const columns = [
         {
@@ -89,7 +98,7 @@ export function StudentsPage() {
                 <div>
                     <div className="font-semibold text-ink-900">{row.name}</div>
                     <div>
-                        <span className="inline-block text-xs text-ink-500" dir="ltr">
+                        <span className="inline-block text-xs text-ink-600" dir="ltr">
                             {row.phone}
                         </span>
                     </div>
@@ -150,15 +159,17 @@ export function StudentsPage() {
                         <Eye className="me-1 h-4 w-4" />
                         الملف
                     </Button>
-                    <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => setQrStudent(row)}
-                        title="طباعة كارت QR"
-                    >
-                        <QrCode className="me-1 h-4 w-4" />
-                        الكارت
-                    </Button>
+                    {!isInstructor && (
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setQrStudent(row)}
+                            title="طباعة كارت QR"
+                        >
+                            <QrCode className="me-1 h-4 w-4" />
+                            الكارت
+                        </Button>
+                    )}
                 </div>
             ),
         },
@@ -180,7 +191,14 @@ export function StudentsPage() {
             />
 
             <Card>
-                <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-4">
+                {error && (
+                    <Alert variant="error" className="mb-4">
+                        {error}
+                    </Alert>
+                )}
+                <div
+                    className={`mb-4 grid grid-cols-1 gap-3 ${isInstructor ? 'md:grid-cols-3' : 'md:grid-cols-4'}`}
+                >
                     <div className="relative md:col-span-2">
                         <Search className="pointer-events-none absolute start-3 top-3.5 h-4 w-4 text-ink-400" />
                         <Input
@@ -197,17 +215,19 @@ export function StudentsPage() {
                             className="ps-9"
                         />
                     </div>
-                    <Select
-                        value={branchId}
-                        onChange={(e) => {
-                            setBranchId(e.target.value);
-                            setPage(1);
-                        }}
-                        options={[
-                            { value: '', label: 'كل الفروع' },
-                            ...branches.map((b) => ({ value: b.id, label: b.name })),
-                        ]}
-                    />
+                    {!isInstructor && (
+                        <Select
+                            value={branchId}
+                            onChange={(e) => {
+                                setBranchId(e.target.value);
+                                setPage(1);
+                            }}
+                            options={[
+                                { value: '', label: 'كل الفروع' },
+                                ...branches.map((b) => ({ value: b.id, label: b.name })),
+                            ]}
+                        />
+                    )}
                     <Select
                         value={academicYear}
                         onChange={(e) => {
@@ -218,7 +238,9 @@ export function StudentsPage() {
                     />
                 </div>
 
-                {!loading && students.length === 0 ? (
+                {loading ? (
+                    <LoadingState compact />
+                ) : students.length === 0 ? (
                     <EmptyState
                         icon={UserPlus}
                         title="لا يوجد طلاب"

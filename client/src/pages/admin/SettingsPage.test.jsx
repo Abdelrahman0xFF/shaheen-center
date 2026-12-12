@@ -51,7 +51,7 @@ describe('SettingsPage', () => {
         render(<SettingsPage />);
 
         expect(await screen.findByDisplayValue('سنتر شاهين')).toBeInTheDocument();
-        expect(screen.getByText(/EGP/)).toBeInTheDocument();
+        expect(screen.getByText(/ج\.م/)).toBeInTheDocument();
     });
 
     it('shows a settings loading failure instead of loading forever', async () => {

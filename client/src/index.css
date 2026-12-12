@@ -123,6 +123,12 @@
     .animate-modal-in {
         animation: modalIn 160ms cubic-bezier(0.16, 1, 0.3, 1);
     }
+
+    /* Prevent double border when <Table> is placed inside <Card padding="p-0"> */
+    .p-0 > .table-shell {
+        border: 0;
+        border-radius: inherit;
+    }
 }
 
 /* ============================================================================
@@ -138,6 +144,24 @@
         color: #000000 !important;
     }
 
+    body:has(.print-area) * {
+        visibility: hidden !important;
+    }
+
+    body:has(.print-area) .print-area,
+    body:has(.print-area) .print-area * {
+        visibility: visible !important;
+    }
+
+    body:has(.print-area) .print-area {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        margin: 0 auto !important;
+        box-shadow: none !important;
+    }
+
     .print-thermal-80mm {
         width: 80mm !important;
         margin: 0 auto !important;
@@ -149,7 +173,9 @@
 
     .print-qr-card {
         width: 85.6mm !important;
-        height: 54mm !important;
+        min-height: 54mm !important;
+        max-width: 85.6mm !important;
+        padding: 3mm !important;
         border: 1px solid #000000 !important;
         page-break-inside: avoid;
         break-inside: avoid;

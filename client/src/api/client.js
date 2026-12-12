@@ -69,7 +69,7 @@ async function performRefresh() {
     return { accessToken: token, user };
 }
 
-export async function refreshAccessToken() {
+export async function refreshAccessToken({ silent = false } = {}) {
     if (!refreshPromise) {
         refreshPromise = (async () => {
             try {
@@ -81,7 +81,9 @@ export async function refreshAccessToken() {
                     return performRefresh();
                 }
                 accessToken = null;
-                emitSession({ user: null, expired: true });
+                if (!silent) {
+                    emitSession({ user: null, expired: true });
+                }
                 throw error;
             }
         })().finally(() => {

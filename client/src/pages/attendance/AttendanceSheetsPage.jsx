@@ -6,6 +6,7 @@ import {
     Clock,
     FileText,
     Lock,
+    Printer,
     UserCheck,
     Users,
     XCircle,
@@ -25,6 +26,7 @@ import {
 } from '../../components/ui';
 import { useSafeSubmit } from '../../hooks/useSafeSubmit';
 import { formatDateCairo, formatTimeCairo } from '../../utils/formatters';
+import { printAttendanceSheet } from '../../utils/printTemplates';
 import { safeSubmissionMessage } from '../../utils/submission';
 import { formatAcademicYear } from './attendanceLabels';
 import { ManualAttendanceModal } from './components/ManualAttendanceModal';
@@ -409,6 +411,13 @@ export function AttendanceSheetsPage() {
                                     </div>
                                     <div className="flex shrink-0 flex-wrap items-center gap-2">
                                         <SessionStatusBadge status={session.status} />
+                                        <Button
+                                            variant="secondary"
+                                            onClick={() => printAttendanceSheet(sheet)}
+                                        >
+                                            <Printer className="h-4 w-4" aria-hidden="true" />
+                                            طباعة الكشف
+                                        </Button>
                                         <Button
                                             variant="secondary"
                                             onClick={() => setManualOpen(true)}

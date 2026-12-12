@@ -27,6 +27,12 @@ import { ROLE_LABELS_AR } from '../utils/formatters';
  */
 const NAV_ITEMS = [
     {
+        to: '/my',
+        label: 'بوابة الطالب',
+        icon: GraduationCap,
+        roles: ['STUDENT'],
+    },
+    {
         to: '/dashboard',
         label: 'لوحة التحكم',
         icon: LayoutDashboard,

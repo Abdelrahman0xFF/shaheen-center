@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarDays, Plus, Trash2, CheckCircle2, XCircle, Settings } from 'lucide-react';
+import { CalendarDays, Plus, Trash2 } from 'lucide-react';
 import {
     getSettings,
     updateSettings,
@@ -17,8 +17,10 @@ import {
     Card,
     EmptyState,
     Input,
+    LoadingState,
     Modal,
     PageHeader,
+    Select,
     Table,
 } from '../../components/ui';
 import { formatDateCairo } from '../../utils/formatters';
@@ -333,13 +335,11 @@ export function SettingsPage() {
                         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-surface-border pt-4">
                             <div className="flex flex-wrap items-center gap-3 text-sm text-ink-600">
                                 <span className="rounded-md bg-surface-muted px-2.5 py-1">
-                                    العملة: <strong className="text-ink-900">EGP (ج.م)</strong>
+                                    العملة:{' '}
+                                    <strong className="text-ink-900">جنيه مصري (ج.م)</strong>
                                 </span>
                                 <span className="rounded-md bg-surface-muted px-2.5 py-1">
-                                    التوقيت:{' '}
-                                    <strong dir="ltr" className="text-ink-900">
-                                        Africa/Cairo
-                                    </strong>
+                                    التوقيت: <strong className="text-ink-900">توقيت القاهرة</strong>
                                 </span>
                             </div>
                             <Button type="submit" disabled={saving}>
@@ -392,13 +392,9 @@ export function SettingsPage() {
                                         <td>{formatDateCairo(t.endDate)}</td>
                                         <td>
                                             {t.isActive ? (
-                                                <Badge variant="paid">
-                                                    <CheckCircle2 className="h-3 w-3" /> نشط
-                                                </Badge>
+                                                <Badge variant="paid">نشط</Badge>
                                             ) : (
-                                                <Badge variant="neutral">
-                                                    <XCircle className="h-3 w-3" /> غير نشط
-                                                </Badge>
+                                                <Badge variant="neutral">غير نشط</Badge>
                                             )}
                                         </td>
                                         <td>
@@ -570,6 +566,15 @@ export function SettingsPage() {
                         onChange={(e) => setHolidayForm({ ...holidayForm, date: e.target.value })}
                         required
                     />
+                    <Select
+                        label="الفصل الدراسي (اختياري)"
+                        value={holidayForm.termId || ''}
+                        onChange={(e) => setHolidayForm({ ...holidayForm, termId: e.target.value })}
+                        options={[
+                            { value: '', label: 'إجازة عامة (بدون فصل محدد)' },
+                            ...terms.map((t) => ({ value: t.id, label: `${t.name} (${t.year})` })),
+                        ]}
+                    />
                     <label className="flex items-center gap-2 text-sm">
                         <input
                             type="checkbox"
@@ -611,12 +616,7 @@ export function SettingsPage() {
                 </div>
             </Modal>
 
-            {!settings && !error && tab === 'general' && (
-                <p role="status" className="text-sm text-ink-600">
-                    جاري التحميل...
-                </p>
-            )}
-            {false && <Settings className="h-4 w-4" />}
+            {!settings && !error && tab === 'general' && <LoadingState />}
         </div>
     );
 }

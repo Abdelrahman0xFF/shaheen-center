@@ -10,11 +10,13 @@ import {
     updateRoom,
 } from '../../api/admin';
 import {
+    Alert,
     Badge,
     Button,
     Card,
     EmptyState,
     Input,
+    LoadingState,
     Modal,
     PageHeader,
     Select,
@@ -255,28 +257,12 @@ export function BranchesPage() {
                 </div>
             </Card>
 
-            {notice && (
-                <div
-                    role="status"
-                    className="rounded-lg border border-status-paid/25 bg-status-paid-bg px-3.5 py-2.5 text-sm font-medium text-status-paid-text"
-                >
-                    {notice}
-                </div>
-            )}
+            {notice && <Alert variant="success">{notice}</Alert>}
 
-            {error && (
-                <div
-                    role="alert"
-                    className="rounded-lg border border-status-due/25 bg-status-due-bg px-3.5 py-2.5 text-sm font-medium text-status-due-text"
-                >
-                    {error}
-                </div>
-            )}
+            {error && <Alert variant="error">{error}</Alert>}
 
             {loading ? (
-                <p role="status" className="text-sm text-ink-600">
-                    جاري التحميل...
-                </p>
+                <LoadingState />
             ) : items.length === 0 ? (
                 <EmptyState
                     icon={Building2}
@@ -403,6 +389,17 @@ export function BranchesPage() {
                         value={form.phone}
                         onChange={(e) => setForm({ ...form, phone: e.target.value })}
                     />
+                    {editing?.id && (
+                        <label className="flex items-center gap-2 text-sm text-ink-700">
+                            <input
+                                type="checkbox"
+                                checked={Boolean(form.isActive)}
+                                onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
+                                className="accent-brand-600"
+                            />
+                            الفرع نشط
+                        </label>
+                    )}
                     {formError && (
                         <p role="alert" className="text-xs font-medium text-status-due">
                             {formError}
@@ -427,9 +424,7 @@ export function BranchesPage() {
             >
                 <div className="space-y-3">
                     {roomsLoading ? (
-                        <p role="status" className="text-sm text-ink-600">
-                            جاري التحميل...
-                        </p>
+                        <LoadingState compact />
                     ) : rooms.length === 0 ? (
                         <p className="text-sm text-ink-600">لا توجد قاعات.</p>
                     ) : (
@@ -441,7 +436,7 @@ export function BranchesPage() {
                                 >
                                     <span className="font-semibold">{r.name}</span>
                                     <span className="text-ink-600">السعة {r.capacity}</span>
-                                    <Badge variant={r.isActive ? 'success' : 'neutral'}>
+                                    <Badge variant={r.isActive ? 'paid' : 'neutral'}>
                                         {r.isActive ? 'نشط' : 'غير نشط'}
                                     </Badge>
                                     <div className="flex gap-1.5">

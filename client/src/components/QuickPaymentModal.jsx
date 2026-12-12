@@ -3,6 +3,7 @@ import { Printer, Search, X } from 'lucide-react';
 import { createPayment, listCoursesLookup, listStudentsLookup } from '../api/finance';
 import { useSafeSubmit } from '../hooks/useSafeSubmit';
 import { formatDateCairo, formatEgp } from '../utils/formatters';
+import { printPaymentReceipt } from '../utils/printTemplates';
 import { failedSubmissionMessage } from '../utils/submission';
 import { Button, Input, Modal, Select } from './ui';
 
@@ -196,7 +197,7 @@ export function QuickPaymentModal({
         >
             {receipt ? (
                 <div className="space-y-4">
-                    <div className="print-thermal-80mm rounded-xl border border-surface-border bg-surface-bg p-4 text-sm space-y-2">
+                    <div className="print-area print-thermal-80mm rounded-xl border border-surface-border bg-surface-bg p-4 text-sm space-y-2">
                         <div className="flex items-center justify-between border-b border-surface-border pb-2">
                             <span className="font-bold text-ink-900">إيصال سداد اشتراك</span>
                             <span className="font-mono text-xs font-bold text-brand-700" dir="ltr">
@@ -222,9 +223,18 @@ export function QuickPaymentModal({
                             <span>{formatDateCairo(receipt.paidAt)}</span>
                         </div>
                     </div>
-                    <div className="no-print flex justify-end gap-2">
-                        <Button variant="secondary" onClick={() => window.print()}>
-                            <Printer className="h-4 w-4" /> طباعة الإيصال
+                    <div className="no-print flex flex-wrap justify-end gap-2">
+                        <Button
+                            variant="secondary"
+                            onClick={() => printPaymentReceipt(receipt, { format: 'thermal' })}
+                        >
+                            <Printer className="h-4 w-4" /> طباعة حرارية (80mm)
+                        </Button>
+                        <Button
+                            variant="secondary"
+                            onClick={() => printPaymentReceipt(receipt, { format: 'a4' })}
+                        >
+                            <Printer className="h-4 w-4" /> طباعة A4
                         </Button>
                         <Button onClick={onClose}>تم</Button>
                     </div>

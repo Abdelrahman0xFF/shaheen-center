@@ -51,7 +51,7 @@ export function AuthProvider({ children }) {
 
         async function restoreSession() {
             try {
-                const refreshResult = await refreshAccessToken();
+                const refreshResult = await refreshAccessToken({ silent: true });
                 authSession.setAccessToken(refreshResult.accessToken);
 
                 let profile = refreshResult.user;

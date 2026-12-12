@@ -11,10 +11,14 @@ export async function loginRequest({ identifier, password }) {
 }
 
 export async function logoutRequest() {
-    const response = await apiClient.post('/auth/logout', null, {
-        skipAuth: true,
-        _skipRefresh: true,
-    });
+    const response = await apiClient.post(
+        '/auth/logout',
+        {},
+        {
+            skipAuth: true,
+            _skipRefresh: true,
+        },
+    );
 
     return response.data?.data;
 }

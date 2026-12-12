@@ -7,6 +7,7 @@ import {
     Card,
     EmptyState,
     Input,
+    LoadingState,
     Modal,
     PageHeader,
     Select,
@@ -128,6 +129,8 @@ export function MessagesPage() {
             <div className="flex flex-wrap gap-2" role="tablist">
                 <Button
                     size="sm"
+                    role="tab"
+                    aria-selected={tab === 'log'}
                     variant={tab === 'log' ? 'primary' : 'secondary'}
                     onClick={() => setTab('log')}
                 >
@@ -136,6 +139,8 @@ export function MessagesPage() {
                 {isAdmin && (
                     <Button
                         size="sm"
+                        role="tab"
+                        aria-selected={tab === 'templates'}
                         variant={tab === 'templates' ? 'primary' : 'secondary'}
                         onClick={() => setTab('templates')}
                     >
@@ -208,9 +213,7 @@ export function MessagesPage() {
                     </Card>
 
                     {loading ? (
-                        <p role="status" className="text-sm text-ink-600">
-                            جاري التحميل...
-                        </p>
+                        <LoadingState />
                     ) : items.length === 0 ? (
                         <EmptyState icon={MessageSquare} title="لا توجد رسائل" />
                     ) : (

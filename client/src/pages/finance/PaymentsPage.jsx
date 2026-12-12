@@ -3,11 +3,13 @@ import { Ban, Plus, Printer, Receipt } from 'lucide-react';
 import { getPaymentReceipt, listPayments, voidPayment } from '../../api/finance';
 import { QuickPaymentModal } from '../../components/QuickPaymentModal';
 import {
+    Alert,
     Badge,
     Button,
     Card,
     EmptyState,
     Input,
+    LoadingState,
     Modal,
     PageHeader,
     Select,
@@ -16,6 +18,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useSafeSubmit } from '../../hooks/useSafeSubmit';
 import { formatDateCairo, formatEgp, formatTimeCairo } from '../../utils/formatters';
+import { printPaymentReceipt } from '../../utils/printTemplates';
 import { failedSubmissionMessage } from '../../utils/submission';
 
 const METHOD_LABELS = {
@@ -193,27 +196,11 @@ export function PaymentsPage() {
                 </div>
             </Card>
 
-            {notice && (
-                <div
-                    role="status"
-                    className="rounded-lg border border-status-paid/25 bg-status-paid-bg px-3.5 py-2.5 text-sm font-medium text-status-paid-text"
-                >
-                    {notice}
-                </div>
-            )}
-            {error && (
-                <div
-                    role="alert"
-                    className="rounded-lg border border-status-due/25 bg-status-due-bg px-3.5 py-2.5 text-sm font-medium text-status-due-text"
-                >
-                    {error}
-                </div>
-            )}
+            {notice && <Alert variant="success">{notice}</Alert>}
+            {error && <Alert variant="error">{error}</Alert>}
 
             {loading ? (
-                <p role="status" className="text-sm text-ink-600">
-                    جاري التحميل...
-                </p>
+                <LoadingState />
             ) : items.length === 0 ? (
                 <EmptyState
                     icon={Receipt}
@@ -351,13 +338,18 @@ export function PaymentsPage() {
                                     A4
                                 </Button>
                             </div>
-                            <Button size="sm" onClick={() => window.print()}>
+                            <Button
+                                size="sm"
+                                onClick={() =>
+                                    printPaymentReceipt(receiptData, { format: printFormat })
+                                }
+                            >
                                 <Printer className="h-4 w-4" /> طباعة
                             </Button>
                         </div>
 
                         <div
-                            className={`rounded-xl border border-surface-border bg-surface-bg p-5 text-sm space-y-2 ${
+                            className={`print-area rounded-xl border border-surface-border bg-surface-bg p-5 text-sm space-y-2 ${
                                 printFormat === 'thermal' ? 'print-thermal-80mm' : ''
                             }`}
                         >

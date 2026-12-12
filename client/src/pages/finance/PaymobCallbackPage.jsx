@@ -3,9 +3,12 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Clock, XCircle } from 'lucide-react';
 import { confirmPaymobCallback } from '../../api/finance';
 import { Button, Card, PageHeader } from '../../components/ui';
+import { roleLanding } from '../../config/routeAccess';
+import { useAuth } from '../../context/AuthContext';
 import { formatEgp } from '../../utils/formatters';
 
 export function PaymobCallbackPage() {
+    const { user } = useAuth();
     const [searchParams] = useSearchParams();
     const success = searchParams.get('success') === 'true';
     const pending = searchParams.get('pending') === 'true';
@@ -126,8 +129,8 @@ export function PaymobCallbackPage() {
                         <Link to="/payments">
                             <Button>عرض سجل المدفوعات</Button>
                         </Link>
-                        <Link to="/dashboard">
-                            <Button variant="secondary">العودة للوحة التحكم</Button>
+                        <Link to={roleLanding(user?.role)}>
+                            <Button variant="secondary">العودة للرئيسية</Button>
                         </Link>
                     </div>
                 </div>

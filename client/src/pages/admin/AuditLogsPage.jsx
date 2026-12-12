@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { listAuditLogs } from '../../api/admin';
-import { Button, Card, EmptyState, Input, Modal, PageHeader, Table } from '../../components/ui';
+import {
+    Alert,
+    Button,
+    Card,
+    EmptyState,
+    Input,
+    LoadingState,
+    Modal,
+    PageHeader,
+    Table,
+} from '../../components/ui';
 import { formatDateCairo, formatTimeCairo } from '../../utils/formatters';
 
 export function AuditLogsPage() {
@@ -102,19 +112,10 @@ export function AuditLogsPage() {
                 </div>
             </Card>
 
-            {error && (
-                <div
-                    role="alert"
-                    className="rounded-lg border border-status-due/25 bg-status-due-bg px-3.5 py-2.5 text-sm font-medium text-status-due-text"
-                >
-                    {error}
-                </div>
-            )}
+            {error && <Alert variant="error">{error}</Alert>}
 
             {loading ? (
-                <p role="status" className="text-sm text-ink-600">
-                    جاري التحميل...
-                </p>
+                <LoadingState />
             ) : items.length === 0 ? (
                 <EmptyState icon={ShieldCheck} title="لا توجد سجلات" />
             ) : (
@@ -127,7 +128,7 @@ export function AuditLogsPage() {
                                 <th>الإجراء</th>
                                 <th>الكيان</th>
                                 <th>المعرف</th>
-                                <th>IP</th>
+                                <th>العنوان الشبكي</th>
                                 <th>تفاصيل</th>
                             </tr>
                         </thead>
@@ -140,7 +141,7 @@ export function AuditLogsPage() {
                                     </td>
                                     <td className="font-semibold">{row.user?.name || '—'}</td>
                                     <td dir="ltr">
-                                        <span className="inline-block rounded-md bg-surface-muted px-2 py-0.5 font-mono text-xs font-semibold text-ink-800">
+                                        <span className="inline-block rounded-md bg-surface-muted px-2 py-0.5 font-mono text-xs font-semibold text-ink-900">
                                             {row.action}
                                         </span>
                                     </td>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Calculator, Lock } from 'lucide-react';
+import { Calculator, Lock, Printer } from 'lucide-react';
 import { listBranches } from '../../api/admin';
 import { confirmDailyClosing, listClosings, previewDailyClosing } from '../../api/finance';
 import {
@@ -16,6 +16,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useSafeSubmit } from '../../hooks/useSafeSubmit';
 import { CAIRO_TIMEZONE, formatDateCairo, formatEgp } from '../../utils/formatters';
+import { printDailyClosingReport } from '../../utils/printTemplates';
 import { failedSubmissionMessage } from '../../utils/submission';
 
 const METHOD_LABELS = {
@@ -51,10 +52,12 @@ export function DailyClosingPage() {
             .then((res) => {
                 const list = res.data || [];
                 setBranches(list);
-                if (!branchId && list.length > 0) setBranchId(list[0].id);
+                if (list.length > 0) {
+                    setBranchId((prev) => prev || list[0].id);
+                }
             })
             .catch(() => setBranches([]));
-    }, [branchId]);
+    }, []);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -232,6 +235,7 @@ export function DailyClosingPage() {
                                     <th>الرقمي</th>
                                     <th>الإجمالي</th>
                                     <th>الحالة</th>
+                                    <th>إجراءات</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -252,6 +256,15 @@ export function DailyClosingPage() {
                                         <td>
                                             <Badge variant="paid">مقفولة</Badge>
                                         </td>
+                                        <td>
+                                            <Button
+                                                variant="secondary"
+                                                size="sm"
+                                                onClick={() => printDailyClosingReport(c)}
+                                            >
+                                                <Printer className="h-3.5 w-3.5" /> طباعة
+                                            </Button>
+                                        </td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -267,9 +280,9 @@ export function DailyClosingPage() {
             >
                 <form onSubmit={handleConfirmClosing} className="space-y-4">
                     <p className="text-sm text-ink-700">
-                        سيتم قفل يومية تاريخ <strong>{date}</strong> بإجمالي{' '}
-                        <strong>{formatEgp(preview?.totalAmount)}</strong>. لا يمكن تعديل أو إعادة
-                        قفل اليومية بعد التأكيد.
+                        سيتم قفل يومية تاريخ <strong>{formatDateCairo(`${date}T12:00:00Z`)}</strong>{' '}
+                        بإجمالي <strong>{formatEgp(preview?.totalAmount)}</strong>. لا يمكن تعديل أو
+                        إعادة قفل اليومية بعد التأكيد.
                     </p>
                     <Input
                         label="ملاحظات (اختياري)"

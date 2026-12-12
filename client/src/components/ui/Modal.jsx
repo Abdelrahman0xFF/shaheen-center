@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useId } from 'react';
 import { X } from 'lucide-react';
 
 /**
@@ -15,6 +15,8 @@ export function Modal({
     maxWidth = 'max-w-lg',
     closeOnBackdrop = true,
 }) {
+    const titleId = useId();
+
     useEffect(() => {
         if (!open) return undefined;
 
@@ -50,19 +52,22 @@ export function Modal({
             role="dialog"
             aria-modal="true"
             aria-label={title}
+            aria-labelledby={titleId}
         >
             <div
                 className={`animate-modal-in flex max-h-[90vh] w-full flex-col overflow-hidden ${maxWidth} rounded-2xl border border-surface-border bg-surface-card shadow-2xl ring-1 ring-ink-900/5`}
             >
                 <div className="flex shrink-0 items-center justify-between gap-3 border-b border-surface-border bg-surface-bg/70 px-6 py-4">
                     <div className="min-w-0">
-                        <h2 className="truncate text-lg font-bold text-ink-900">{title}</h2>
+                        <h2 id={titleId} className="truncate text-lg font-bold text-ink-900">
+                            {title}
+                        </h2>
                         {subtitle && <p className="mt-0.5 text-xs text-ink-600">{subtitle}</p>}
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
-                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-600 transition hover:bg-surface-muted hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 cursor-pointer"
+                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-ink-600 transition hover:bg-surface-muted hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 cursor-pointer"
                         aria-label="إغلاق"
                     >
                         <X className="h-5 w-5" />

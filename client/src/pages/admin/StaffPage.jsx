@@ -9,11 +9,13 @@ import {
     listBranches,
 } from '../../api/admin';
 import {
+    Alert,
     Badge,
     Button,
     Card,
     EmptyState,
     Input,
+    LoadingState,
     Modal,
     PageHeader,
     Select,
@@ -283,28 +285,12 @@ export function StaffPage() {
                 </div>
             </Card>
 
-            {notice && (
-                <div
-                    role="status"
-                    className="rounded-lg border border-status-paid/25 bg-status-paid-bg px-3.5 py-2.5 text-sm font-medium text-status-paid-text"
-                >
-                    {notice}
-                </div>
-            )}
+            {notice && <Alert variant="success">{notice}</Alert>}
 
-            {error && (
-                <div
-                    role="alert"
-                    className="rounded-lg border border-status-due/25 bg-status-due-bg px-3.5 py-2.5 text-sm font-medium text-status-due-text"
-                >
-                    {error}
-                </div>
-            )}
+            {error && <Alert variant="error">{error}</Alert>}
 
             {loading ? (
-                <p role="status" className="text-sm text-ink-600">
-                    جاري التحميل...
-                </p>
+                <LoadingState />
             ) : items.length === 0 ? (
                 <EmptyState icon={Users} title="لا يوجد موظفون" />
             ) : (
@@ -441,7 +427,7 @@ export function StaffPage() {
                         required
                     />
                     <Input
-                        label="البريد الإلكتروني / Email"
+                        label="البريد الإلكتروني"
                         type="email"
                         dir="ltr"
                         value={form.username}
@@ -527,7 +513,7 @@ export function StaffPage() {
                         <button
                             type="button"
                             aria-label={showPassword ? 'إخفاء' : 'إظهار'}
-                            className="absolute inset-e-2 top-[2.1rem] text-ink-500"
+                            className="absolute end-2 top-[2.1rem] text-ink-600"
                             onClick={() => setShowPassword((v) => !v)}
                         >
                             {showPassword ? 'إخفاء' : 'إظهار'}

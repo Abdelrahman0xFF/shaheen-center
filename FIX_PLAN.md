@@ -88,42 +88,42 @@ This document tracks every verified bug and architectural gap identified across 
 
 ### 3.1 Critical Auth & QR Bugs
 
-- [ ] **[Critical] Fix logout JSON body** (`client/src/api/auth.js:14`)
+- [x] **[Critical] Fix logout JSON body** (`client/src/api/auth.js:14`)
     - Change `apiClient.post('/auth/logout', null, ...)` to `apiClient.post('/auth/logout', {}, ...)` so Express revokes the refresh cookie and DB session instead of returning `400 INVALID_JSON`.
-- [ ] **[Critical] Fix `INSTRUCTOR` view in `StudentsPage` & `QrCardPrint`** (`client/src/pages/students/StudentsPage.jsx:75-79,153-210`, `client/src/pages/students/components/QrCardPrint.jsx:39`)
+- [x] **[Critical] Fix `INSTRUCTOR` view in `StudentsPage` & `QrCardPrint`** (`client/src/pages/students/StudentsPage.jsx:75-79,153-210`, `client/src/pages/students/components/QrCardPrint.jsx:39`)
     - Skip `GET /api/branches` and hide the branch filter + QR Card button for `INSTRUCTOR`.
     - Remove the insecure `student.id` fallback in `QrCardPrint` (`student.qrToken` only).
 
 ### 3.2 Routing, Session UX & Print Layouts
 
-- [ ] **[High] Fix root `/` redirect by role** (`client/src/App.jsx:52`)
+- [x] **[High] Fix root `/` redirect by role** (`client/src/App.jsx:52`)
     - Redirect `/` using `roleLanding(user.role)` instead of hardcoded `/dashboard`.
-- [ ] **[High] Fix false "Session Expired" alert on `/login`** (`client/src/context/AuthContext.jsx:30-72`, `client/src/api/client.js:83-85`)
+- [x] **[High] Fix false "Session Expired" alert on `/login`** (`client/src/context/AuthContext.jsx:30-72`, `client/src/api/client.js:83-85`)
     - Do not set `sessionExpired = true` on initial unauthenticated `restoreSession()` mount.
-- [ ] **[High] Fix `DashboardPage` session status enum & Arabic labels** (`client/src/pages/finance/DashboardPage.jsx:187-197`)
+- [x] **[High] Fix `DashboardPage` session status enum & Arabic labels** (`client/src/pages/finance/DashboardPage.jsx:187-197`)
     - Map `CLOSED` (not `COMPLETED`), `SCHEDULED`, `RESCHEDULED`, `CANCELLED` to Arabic labels and semantic badge variants.
-- [ ] **[High] Fix print views for QR Cards & Payment Receipts** (`QrCardPrint.jsx`, `PaymentsPage.jsx`, `QuickPaymentModal.jsx`, `index.css:131-157`)
+- [x] **[High] Fix print views for QR Cards & Payment Receipts** (`QrCardPrint.jsx`, `PaymentsPage.jsx`, `QuickPaymentModal.jsx`, `index.css:131-157`)
     - Hide background app shell/tables during modal printing (`.no-print` / dedicated print container) and make `.print-qr-card` layout fit `85.6mm × 54mm` without clipping.
-- [ ] **[High] Fix `PaymobCallbackPage` return link for `SECRETARY`** (`client/src/pages/finance/PaymobCallbackPage.jsx:129-131`) — use `roleLanding(user?.role)`.
-- [ ] **[High] Fix `StudentProfilePage` QR error handling & English enums** (`client/src/pages/students/StudentProfilePage.jsx:387-395,620-686`)
+- [x] **[High] Fix `PaymobCallbackPage` return link for `SECRETARY`** (`client/src/pages/finance/PaymobCallbackPage.jsx:129-131`) — use `roleLanding(user?.role)`.
+- [x] **[High] Fix `StudentProfilePage` QR error handling & English enums** (`client/src/pages/students/StudentProfilePage.jsx:387-395,620-686`)
     - Add `catch` + user alert to `handleRegenerateQr()`.
     - Map attendance (`PRESENT`, `LATE`, `ABSENT`, `EXCUSED`) and notification types/statuses to Arabic labels with proper semantic variants (`ABSENT` → `'due'`).
-- [ ] **[High] Add `/my` nav item for `STUDENT` in `MainLayout`** (`client/src/layouts/MainLayout.jsx:28-107`).
+- [x] **[High] Add `/my` nav item for `STUDENT` in `MainLayout`** (`client/src/layouts/MainLayout.jsx:28-107`).
 
 ### 3.3 State, Styling Tokens & Polish
 
-- [ ] **[Medium] Fix `BranchesPage` room badge variant & Branch Edit `isActive` toggle** (`client/src/pages/admin/BranchesPage.jsx:387-444`) — change `'success'` → `'paid'` and add an active/inactive toggle.
-- [ ] **[Medium] Fix `DailyClosingPage` redundant `/branches` fetch** (`client/src/pages/finance/DailyClosingPage.jsx:49-57`) — remove `branchId` from `listBranches` effect deps.
-- [ ] **[Medium] Surface API fetch errors in `StudentsPage` & `StudentProfilePage`** instead of swallowing them silently.
-- [ ] **[Medium] Replace invalid/undefined Tailwind classes** — `inset-e-2` → `end-2` (`StaffPage.jsx:530`), and replace undefined `text-ink-500`, `text-ink-800`, `text-text-muted`, `text-text-primary` with defined tokens (`text-ink-600`, `text-ink-700`, `text-ink-900`).
-- [ ] **[Medium] Clean remaining raw enum / mixed labels & duplicate icon** — map `academicYear` to Arabic in `QrCardPrint.jsx:35`; remove duplicate `<CheckCircle2>` in `SettingsPage.jsx:395-397`; localize `StaffPage.jsx:444`, `SettingsPage.jsx:336`, `AuditLogsPage.jsx:130`.
-- [ ] **[Low] Dead code & minor UX polish** — delete empty `client/src/routes/ProtectedRoute.jsx`; remove `{false && ...}` in `SettingsPage.jsx:619`; add `termId` select to Holiday modal; redirect authenticated users away from `/login`; add `role="tab"`/`aria-selected` in `MessagesPage.jsx`; format Cairo date in `DailyClosingPage` confirm modal; use `'duplicate'` cue in `ReceptionPage.jsx:260-267`.
+- [x] **[Medium] Fix `BranchesPage` room badge variant & Branch Edit `isActive` toggle** (`client/src/pages/admin/BranchesPage.jsx:387-444`) — change `'success'` → `'paid'` and add an active/inactive toggle.
+- [x] **[Medium] Fix `DailyClosingPage` redundant `/branches` fetch** (`client/src/pages/finance/DailyClosingPage.jsx:49-57`) — remove `branchId` from `listBranches` effect deps.
+- [x] **[Medium] Surface API fetch errors in `StudentsPage` & `StudentProfilePage`** instead of swallowing them silently.
+- [x] **[Medium] Replace invalid/undefined Tailwind classes** — `inset-e-2` → `end-2` (`StaffPage.jsx:530`), and replace undefined `text-ink-500`, `text-ink-800`, `text-text-muted`, `text-text-primary` with defined tokens (`text-ink-600`, `text-ink-700`, `text-ink-900`).
+- [x] **[Medium] Clean remaining raw enum / mixed labels & duplicate icon** — map `academicYear` to Arabic in `QrCardPrint.jsx:35`; remove duplicate `<CheckCircle2>` in `SettingsPage.jsx:395-397`; localize `StaffPage.jsx:444`, `SettingsPage.jsx:336`, `AuditLogsPage.jsx:130`.
+- [x] **[Low] Dead code & minor UX polish** — delete empty `client/src/routes/ProtectedRoute.jsx`; remove `{false && ...}` in `SettingsPage.jsx:619`; add `termId` select to Holiday modal; redirect authenticated users away from `/login`; add `role="tab"`/`aria-selected` in `MessagesPage.jsx`; format Cairo date in `DailyClosingPage` confirm modal; use `'duplicate'` cue in `ReceptionPage.jsx:260-267`.
 
 ---
 
 ## Phase 4 — Verification Gate (Mandatory After Each Phase)
 
-- [ ] Run `npm run format`
-- [ ] Run `npm run verify` (`format:check`, `db:validate`, `check:server`, `build:client`)
-- [ ] Run `npm run test:unit` (all server & client Vitest suites + new regression tests for every fix)
-- [ ] Apply forward Prisma migration (`npx prisma migrate dev` / `deploy`) and verify `/api/health`, `/api/ready`, and affected UI flows in Arabic RTL.
+- [x] Run `npm run format`
+- [x] Run `npm run verify` (`format:check`, `db:validate`, `check:server`, `build:client`)
+- [x] Run `npm run test:unit` (all server & client Vitest suites + new regression tests for every fix)
+- [x] Apply forward Prisma migration (`npx prisma migrate dev` / `deploy`) and verify `/api/health`, `/api/ready`, and affected UI flows in Arabic RTL.

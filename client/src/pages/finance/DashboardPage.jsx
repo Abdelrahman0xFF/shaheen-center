@@ -184,17 +184,24 @@ export function DashboardPage() {
                                             {s._count?.attendances ?? 0}
                                         </td>
                                         <td>
-                                            <Badge
-                                                variant={
-                                                    s.status === 'COMPLETED'
-                                                        ? 'paid'
-                                                        : s.status === 'CANCELLED'
-                                                          ? 'due'
-                                                          : 'info'
-                                                }
-                                            >
-                                                {s.status}
-                                            </Badge>
+                                            {(() => {
+                                                const statusMap = {
+                                                    CLOSED: { variant: 'paid', label: 'مغلقة' },
+                                                    SCHEDULED: { variant: 'info', label: 'مجدولة' },
+                                                    RESCHEDULED: {
+                                                        variant: 'late',
+                                                        label: 'معاد جدولتها',
+                                                    },
+                                                    CANCELLED: { variant: 'due', label: 'ملغاة' },
+                                                };
+                                                const st = statusMap[s.status] || {
+                                                    variant: 'neutral',
+                                                    label: s.status,
+                                                };
+                                                return (
+                                                    <Badge variant={st.variant}>{st.label}</Badge>
+                                                );
+                                            })()}
                                         </td>
                                     </tr>
                                 ))}

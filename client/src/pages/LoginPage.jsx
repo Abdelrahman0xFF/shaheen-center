@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Lock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { canAccessPath, roleLanding } from '../config/routeAccess';
@@ -11,7 +11,7 @@ import { Button, Card, Input } from '../components/ui';
  * live exclusively in an HttpOnly cookie managed by the backend.
  */
 export function LoginPage() {
-    const { login, sessionExpired } = useAuth();
+    const { user, loading, login, sessionExpired } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
     const [identifier, setIdentifier] = useState('');
@@ -20,6 +20,10 @@ export function LoginPage() {
     const [fieldErrors, setFieldErrors] = useState({});
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
+
+    if (!loading && user) {
+        return <Navigate to={roleLanding(user.role)} replace />;
+    }
 
     function validate() {
         const nextErrors = {};
@@ -113,7 +117,7 @@ export function LoginPage() {
                             type="button"
                             onClick={() => setShowPassword((value) => !value)}
                             aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
-                            className="absolute end-2 top-[2.15rem] inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-500 hover:text-ink-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                            className="absolute end-2 top-[2.15rem] inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-600 hover:text-ink-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                         >
                             {showPassword ? (
                                 <EyeOff className="h-4 w-4" aria-hidden="true" />

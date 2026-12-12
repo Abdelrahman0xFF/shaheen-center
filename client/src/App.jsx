@@ -2,6 +2,8 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { MainLayout } from './layouts/MainLayout';
 import { LoginPage } from './pages/LoginPage';
 import { ProtectedRoute, RoleProtectedRoute } from './components/ProtectedRoute';
+import { useAuth } from './context/AuthContext';
+import { roleLanding } from './config/routeAccess';
 import { UnauthorizedPage } from './pages/UnauthorizedPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { StudentHomePage } from './pages/StudentHomePage';
@@ -37,6 +39,11 @@ const RECEPTION = ['ADMIN', 'BRANCH_MANAGER', 'SECRETARY'];
 const SESSIONS = ['ADMIN', 'BRANCH_MANAGER', 'SECRETARY', 'INSTRUCTOR'];
 const STUDENTS = ['ADMIN', 'BRANCH_MANAGER', 'SECRETARY', 'INSTRUCTOR'];
 
+function RoleHomeRedirect() {
+    const { user } = useAuth();
+    return <Navigate to={roleLanding(user?.role)} replace />;
+}
+
 /**
  * Application routes. Authenticated routes require ProtectedRoute; role-gated
  * routes require RoleProtectedRoute with an explicit role set (A5).
@@ -49,7 +56,7 @@ export default function App() {
 
             <Route element={<ProtectedRoute />}>
                 <Route element={<MainLayout />}>
-                    <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                    <Route path="/" element={<RoleHomeRedirect />} />
 
                     {/* Member 5 (3ATEF) */}
                     <Route element={<RoleProtectedRoute allowedRoles={ADMIN_MANAGER} />}>

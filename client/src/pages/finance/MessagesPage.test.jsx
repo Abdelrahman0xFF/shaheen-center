@@ -59,7 +59,7 @@ describe('MessagesPage', () => {
             expect(screen.getByText('سارة')).toBeInTheDocument();
         });
 
-        fireEvent.click(screen.getByRole('button', { name: 'قوالب الرسائل العربية' }));
+        fireEvent.click(screen.getByRole('tab', { name: 'قوالب الرسائل العربية' }));
         await waitFor(() => {
             expect(screen.getByText('PAYMENT_RECEIPT_AR')).toBeInTheDocument();
         });
