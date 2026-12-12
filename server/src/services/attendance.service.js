@@ -872,7 +872,7 @@ export async function closeSessionAttendance(sessionId, user, branchScope) {
             notificationContext = {
                 sessionId,
                 courseName: sessionForResponse.group.course.subject,
-                sessionDate: sessionForResponse.date,
+                sessionDate: sessionForResponse.startsAt,
             };
         }
 

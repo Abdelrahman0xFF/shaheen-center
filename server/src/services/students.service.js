@@ -411,6 +411,11 @@ export async function updateStudent(id, data, user, branchScope) {
         });
         updateData.parentPhone = parentPhone;
         updateData.parentId = parent.id;
+    } else if (data.parentName !== undefined && existing.parentId) {
+        await prisma.parent.update({
+            where: { id: existing.parentId },
+            data: { name: data.parentName ? String(data.parentName).trim() : null },
+        });
     }
 
     if (data.nationalId !== undefined && data.nationalId !== '') {

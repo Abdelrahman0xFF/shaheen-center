@@ -30,8 +30,8 @@ export async function getDashboardSummary(user, query = {}) {
         ? { ...branchFilter, deletedAt: null }
         : applyBranchFilter(user, { deletedAt: null }, 'branchId');
     const paymentBaseWhere = branchFilter
-        ? { ...branchFilter, status: 'COMPLETED', deletedAt: null }
-        : applyBranchFilter(user, { status: 'COMPLETED', deletedAt: null }, 'branchId');
+        ? { ...branchFilter, status: 'COMPLETED' }
+        : applyBranchFilter(user, { status: 'COMPLETED' }, 'branchId');
     const roomBranchWhere = branchFilter ? { room: branchFilter } : {};
 
     const [activeStudentsCount, todayAttendanceCount, todayRevAgg, monthRevAgg, todaySessions] =

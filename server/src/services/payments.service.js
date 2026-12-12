@@ -99,7 +99,6 @@ export async function getStudentSubscriptionStatus(studentId, courseId) {
             studentId,
             courseId,
             status: 'COMPLETED',
-            deletedAt: null,
         },
         orderBy: { paidAt: 'desc' },
         select: {
@@ -185,7 +184,7 @@ export async function createPayment(actor, data, { ipAddress = null } = {}) {
 
 export async function listPayments(user, query = {}) {
     const { page, limit, skip } = parsePagination(query);
-    let where = { deletedAt: null };
+    let where = {};
 
     if (query.studentId) where.studentId = query.studentId;
     if (query.courseId) where.courseId = query.courseId;
@@ -224,8 +223,8 @@ export async function listPayments(user, query = {}) {
 }
 
 export async function getPaymentReceipt(user, id) {
-    const payment = await prisma.payment.findFirst({
-        where: { id, deletedAt: null },
+    const payment = await prisma.payment.findUnique({
+        where: { id },
         include: PAYMENT_INCLUDE,
     });
     if (!payment) throw NOT_FOUND();
@@ -234,8 +233,8 @@ export async function getPaymentReceipt(user, id) {
 }
 
 export async function voidPayment(actor, id, reason, { ipAddress = null } = {}) {
-    const before = await prisma.payment.findFirst({
-        where: { id, deletedAt: null },
+    const before = await prisma.payment.findUnique({
+        where: { id },
         include: PAYMENT_INCLUDE,
     });
     if (!before) throw NOT_FOUND();
@@ -504,7 +503,7 @@ export async function handlePaymobWebhook(payload, queryHmac = null, { ipAddress
     }
 
     const payment = await prisma.payment.findFirst({
-        where: { OR: orFilters, deletedAt: null },
+        where: { OR: orFilters },
         include: PAYMENT_INCLUDE,
     });
 

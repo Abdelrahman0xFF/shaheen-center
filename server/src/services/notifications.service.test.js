@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { prismaMock, logAuditMock } = vi.hoisted(() => ({
     prismaMock: {
+        student: { findUnique: vi.fn() },
         messageTemplate: { findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn() },
         notification: { create: vi.fn(), findUnique: vi.fn(), findMany: vi.fn(), count: vi.fn() },
     },
@@ -49,6 +50,23 @@ describe('notifications.service', () => {
             idempotencyKey: 'k-1',
         });
         expect(res.id).toBe('n1');
+    });
+
+    it('skips sending when parent opted out of the notification type', async () => {
+        prismaMock.student.findUnique.mockResolvedValueOnce({
+            parent: { optedOutTypes: ['PAYMENT_RECEIPT'] },
+        });
+
+        const res = await enqueueNotification({
+            studentId: 's1',
+            recipientPhone: '01012345678',
+            type: 'PAYMENT_RECEIPT',
+            fallbackBody: 'تم الاستلام',
+            idempotencyKey: 'k-optout',
+        });
+
+        expect(res).toBeNull();
+        expect(prismaMock.notification.create).not.toHaveBeenCalled();
     });
 
     it('updates message template and logs audit', async () => {

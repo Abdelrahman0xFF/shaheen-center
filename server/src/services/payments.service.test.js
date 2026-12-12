@@ -8,6 +8,7 @@ const { prismaMock, logAuditMock, enqueueNotificationMock } = vi.hoisted(() => (
         payment: {
             create: vi.fn(),
             findFirst: vi.fn(),
+            findUnique: vi.fn(),
             findMany: vi.fn(),
             count: vi.fn(),
             update: vi.fn(),
@@ -113,7 +114,7 @@ describe('payments.service', () => {
     });
 
     it('voids a payment without deleting and prevents voiding closed or already-voided payments', async () => {
-        prismaMock.payment.findFirst.mockResolvedValueOnce({
+        prismaMock.payment.findUnique.mockResolvedValueOnce({
             id: 'pay-1',
             branchId: 'b-1',
             status: 'COMPLETED',
@@ -134,7 +135,7 @@ describe('payments.service', () => {
             expect.objectContaining({ action: 'PAYMENT_VOIDED', entityId: 'pay-1' }),
         );
 
-        prismaMock.payment.findFirst.mockResolvedValueOnce({
+        prismaMock.payment.findUnique.mockResolvedValueOnce({
             id: 'pay-2',
             branchId: 'b-1',
             status: 'COMPLETED',

@@ -91,7 +91,6 @@ export async function previewDailyClosing(user, query = {}) {
                 createdById: user.id,
                 status: 'COMPLETED',
                 cashClosingId: null,
-                deletedAt: null,
                 // Online Paymob payments settle via gateway, not the physical cash drawer.
                 method: { not: 'PAYMOB' },
                 paidAt: { gte: dayStart, lte: dayEnd },
@@ -137,7 +136,6 @@ export async function confirmDailyClosing(actor, data = {}, { ipAddress = null }
                 createdById: actor.id,
                 status: 'COMPLETED',
                 cashClosingId: null,
-                deletedAt: null,
                 method: { not: 'PAYMOB' },
                 paidAt: { gte: dayStart, lte: dayEnd },
             },

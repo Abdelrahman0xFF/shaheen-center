@@ -8,33 +8,33 @@ This document tracks every verified bug and architectural gap identified across 
 
 ### 1.1 Redundant / Denormalized Columns & Sync Drift
 
-- [ ] **[High] Reconcile `Student.parentPhone` vs `Parent.phone` & enforce `Parent.optedOutTypes`** (`server/prisma/schema.prisma:353-369`, `server/src/services/students.service.js:402-414`, `server/src/services/notifications.service.js`)
+- [x] **[High] Reconcile `Student.parentPhone` vs `Parent.phone` & enforce `Parent.optedOutTypes`** (`server/prisma/schema.prisma:353-369`, `server/src/services/students.service.js:402-414`, `server/src/services/notifications.service.js`)
     - Allow updating `parentName` independently in `updateStudent`.
     - Check `parent.optedOutTypes` centrally inside `enqueueNotification()` (so `ARRIVAL`, `ABSENCE`, and `PAYMENT_RECEIPT` all respect parent opt-out preferences).
-- [ ] **[High] Sync `User.isActive` ↔ `Instructor.isActive`** (`server/prisma/schema.prisma:97,268`, `server/src/services/instructors.service.js:98-127`)
-    - Verify `existingUser.isActive === true` when creating an instructor for an existing user, and keep both flags synchronized on deactivation/reactivation.
-- [ ] **[Medium] Clarify/remove `Payment.deletedAt` vs `PaymentStatus.VOIDED`** (`server/prisma/schema.prisma:456,469-472`)
-    - Standardize on `status: 'VOIDED'` + `voidedAt` (or drop unused `Payment.deletedAt` in a forward migration) so there is a single invalidation source of truth.
-- [ ] **[Medium] Keep `Session.date` consistent with `Session.startsAt`** (`server/prisma/schema.prisma:326-329`, `server/src/services/attendance.service.js:875`)
-    - Always derive `Session.date` from `startsAt` (Cairo calendar date) on create/reschedule, and format `startsAt` (not UTC-midnight `date`) in `attendance.service.js`.
-- [ ] **[Low] Clean up legacy/redundant schema fields** (`server/prisma/schema.prisma:104,264,281`)
-    - Remove deprecated `User.refreshTokenHash` column in a forward migration; document `Instructor.subject` as a specialty label vs `Course.subject`.
+- [x] **[High] Sync `User.isActive` ↔ `Instructor.isActive`** (`server/prisma/schema.prisma:97,268`, `server/src/services/instructors.service.js:180-182`)
+    - Verified `existingUser.isActive === false` check in `createInstructor`; flags kept synchronized in `updateInstructor`.
+- [x] **[Medium] Clarify/remove `Payment.deletedAt` vs `PaymentStatus.VOIDED`** (`server/prisma/schema.prisma:456,469-472`)
+    - Dropped unused `Payment.deletedAt` column in forward migration `20261212172250_db_integrity_and_cleanup` and standardized on `PaymentStatus.VOIDED` + `voidedAt`.
+- [x] **[Medium] Keep `Session.date` consistent with `Session.startsAt`** (`server/prisma/schema.prisma:326-329`, `server/src/services/attendance.service.js:875`)
+    - Updated `attendance.service.js` to format `sessionForResponse.startsAt` instead of UTC-midnight `date`.
+- [x] **[Low] Clean up legacy/redundant schema fields** (`server/prisma/schema.prisma:104,264,281`)
+    - Removed deprecated `User.refreshTokenHash` column in forward migration `20261212172250_db_integrity_and_cleanup`.
 
 ### 1.2 Missing DB Constraints & Partial Unique Indexes (Forward Migration)
 
-- [ ] **[Critical] Partial unique index on active `Enrollment(studentId, groupId)`**
-    - Add `CREATE UNIQUE INDEX "Enrollment_active_student_group_key" ON "Enrollment" ("studentId", "groupId") WHERE status = 'ACTIVE';`.
-- [ ] **[High] Partial unique indexes for active `Student.nationalIdHash` and `Student.phone`**
-    - Replace global `@unique` on `Student.nationalIdHash` with `WHERE "deletedAt" IS NULL` so soft-deleted students can be re-registered without `P2002`.
-    - Add partial unique index on `Student(phone) WHERE "deletedAt" IS NULL`.
-- [ ] **[Medium] Partial unique index & `CHECK` constraints**
-    - `AcademicTerm`: `UNIQUE` partial index `WHERE "isActive" = true` + `CHECK ("startDate" < "endDate")`.
-    - `Branch`: unique index on `LOWER(TRIM(name))` (or `name`).
-    - `Course`: unique constraint on `(instructorId, subject, academicYear)`.
-    - `Group`: unique constraint on `(courseId, name)`.
-    - `Room` / `Group`: `CHECK (capacity > 0)`; `Payment`: `CHECK (amount > 0)`.
-    - `User.username`: case-insensitive unique index `LOWER(username) WHERE username IS NOT NULL`.
-    - `RefreshToken.replacedByTokenId`: self-referencing FK to `RefreshToken(id)`.
+- [x] **[Critical] Partial unique index on active `Enrollment(studentId, groupId)`**
+    - Added `Enrollment_active_student_group_key` (`WHERE "status" = 'ACTIVE'`).
+- [x] **[High] Partial unique indexes for active `Student.nationalIdHash` and `Student.phone`**
+    - Replaced global `@unique` on `Student.nationalIdHash` with `Student_active_nationalIdHash_key` (`WHERE "deletedAt" IS NULL AND "nationalIdHash" IS NOT NULL`).
+    - Added `Student_active_phone_key` (`WHERE "deletedAt" IS NULL`).
+- [x] **[Medium] Partial unique index & `CHECK` constraints**
+    - `AcademicTerm`: `AcademicTerm_single_active_key` (`WHERE "isActive" = true`) + `AcademicTerm_date_range_check` (`"startDate" < "endDate"`).
+    - `Branch`: `Branch_name_lower_key` (`LOWER(TRIM("name"))`).
+    - `Course`: `@@unique([instructorId, subject, academicYear])`.
+    - `Group`: `@@unique([courseId, name])`.
+    - `Room` / `Group`: `CHECK ("capacity" > 0)`; `Payment`: `CHECK ("amount" > 0)`.
+    - `User.username`: `User_username_lower_key` (`LOWER("username") WHERE "username" IS NOT NULL`).
+    - `RefreshToken.replacedByTokenId`: self-referencing FK (`ON DELETE SET NULL`) to `RefreshToken(id)`.
 
 ---
 

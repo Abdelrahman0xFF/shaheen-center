@@ -99,9 +99,6 @@ model User {
   lockedUntil         DateTime?
   /// Bumped on sensitive changes to invalidate already-issued access tokens.
   tokenVersion        Int       @default(0)
-  /// @deprecated Superseded by the RefreshToken model for multi-device sessions.
-  /// Retained until a separately reviewed cleanup migration.
-  refreshTokenHash    String?
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 
@@ -141,7 +138,9 @@ model RefreshToken {
   rotatedAt         DateTime?
   familyExpiresAt   DateTime
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  replacedByToken RefreshToken? @relation("RefreshTokenReplacement", fields: [replacedByTokenId], references: [id], onDelete: SetNull)
+  replacesTokens  RefreshToken[] @relation("RefreshTokenReplacement")
 
   @@index([userId, expiresAt])
   @@index([familyId])
@@ -289,6 +288,7 @@ model Course {
   groups     Group[]
   payments   Payment[]
 
+  @@unique([instructorId, subject, academicYear])
   @@index([instructorId, isActive])
   @@index([academicYear])
 }
@@ -315,6 +315,7 @@ model Group {
   sessions     Session[]
   enrollments  Enrollment[]
 
+  @@unique([courseId, name])
   @@index([courseId, isActive])
   @@index([roomId, isActive])
 }
@@ -372,7 +373,8 @@ model Student {
   /// AES-256-GCM encrypted National ID (Admin-only via encryption.js)
   nationalIdEncrypted String?
   /// Keyed HMAC-SHA256 blind index for Admin search & duplicate check (FR-STU-09, 10)
-  nationalIdHash      String?   @unique
+  /// Uniqueness for active students is enforced via partial unique index WHERE "deletedAt" IS NULL.
+  nationalIdHash      String?
   nationalIdImageUrl  String?
   /// Cryptographically random, unguessable token (never National ID)
   qrToken             String    @unique
@@ -392,6 +394,7 @@ model Student {
   @@index([branchId, deletedAt])
   @@index([phone])
   @@index([parentPhone])
+  @@index([nationalIdHash])
   @@index([name])
 }
 
@@ -469,7 +472,6 @@ model Payment {
   voidedAt      DateTime?
   voidReason    String?
   voidedById    String?
-  deletedAt     DateTime?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 

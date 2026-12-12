@@ -33,6 +33,18 @@ export async function enqueueNotification({
         throw new Error('idempotencyKey is required for enqueueNotification (FR-NTF-13)');
     }
 
+    // Enforce parent opt-out preferences centrally across all notification types.
+    if (studentId && type && typeof prisma.student?.findUnique === 'function') {
+        const studentRecord = await prisma.student.findUnique({
+            where: { id: studentId },
+            select: { parent: { select: { optedOutTypes: true } } },
+        });
+        const optedOut = studentRecord?.parent?.optedOutTypes;
+        if (Array.isArray(optedOut) && optedOut.includes(type)) {
+            return null;
+        }
+    }
+
     let messageBody = fallbackBody;
     if (templateCode) {
         const tpl = await prisma.messageTemplate.findUnique({ where: { code: templateCode } });
