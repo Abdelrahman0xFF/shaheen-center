@@ -33,13 +33,13 @@ router.get(
 );
 router.post(
     '/manual',
-    authorizeRoles('ADMIN', 'BRANCH_MANAGER', 'SECRETARY', 'INSTRUCTOR'),
+    authorizeRoles('ADMIN', 'BRANCH_MANAGER', 'SECRETARY'),
     validate({ body: manualAttendanceSchema }),
     attendanceController.markManualAttendance,
 );
 router.post(
     '/sessions/:sessionId/close',
-    authorizeRoles('ADMIN', 'BRANCH_MANAGER', 'SECRETARY', 'INSTRUCTOR'),
+    authorizeRoles('ADMIN', 'BRANCH_MANAGER', 'SECRETARY'),
     validate({ params: sessionIdParamSchema }),
     attendanceController.closeSessionAttendance,
 );

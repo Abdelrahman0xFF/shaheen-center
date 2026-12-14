@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ROLE_LABELS_AR } from '../utils/formatters';
+import { useCenterSettings } from '../utils/settingsStore';
 
 /**
  * Role-based right-hand RTL Sidebar navigation (SRS UI-03).
@@ -114,6 +115,7 @@ const NAV_ITEMS = [
 
 export function MainLayout() {
     const { user, logout } = useAuth();
+    const { center_name: centerName } = useCenterSettings({ autoLoad: Boolean(user) });
     const navigate = useNavigate();
     const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -132,13 +134,13 @@ export function MainLayout() {
             <div className="flex items-center justify-between border-b border-surface-border px-5 py-4">
                 <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 font-extrabold text-white shadow-xs">
-                        ش
+                        {(centerName || 'ش').trim().slice(0, 1)}
                     </div>
                     <div>
                         <p className="text-base font-extrabold text-ink-900 leading-tight">
-                            سنتر شاهين
+                            {centerName || 'سنتر شاهين'}
                         </p>
-                        <p className="text-xs text-ink-600">نظام الإدارة — MVP</p>
+                        <p className="text-xs text-ink-600">نظام إدارة السنتر</p>
                     </div>
                 </div>
                 <button

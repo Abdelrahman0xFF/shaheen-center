@@ -62,6 +62,11 @@ const ERROR_META = {
         tone: 'error',
         icon: AlertCircle,
     },
+    STUDENT_TIME_CONFLICT: {
+        title: 'الطالب حاضر في حصة أخرى بنفس التوقيت',
+        tone: 'late',
+        icon: AlertTriangle,
+    },
     STUDENT_INACTIVE: {
         title: 'الطالب غير نشط',
         tone: 'error',

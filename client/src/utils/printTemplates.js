@@ -1,4 +1,5 @@
 import { formatDateCairo, formatEgp, formatTimeCairo } from './formatters';
+import { getCachedCenterName } from './settingsStore';
 
 const ACADEMIC_YEAR_LABELS = {
     '1_PREP': 'الأول الإعدادي',
@@ -176,6 +177,8 @@ export function printHtmlDocument(html) {
 // ---------------------------------------------------------------------------
 
 export function buildStudentQrCardHtml(student, qrSvgMarkup = '') {
+    const centerName = getCachedCenterName();
+    const centerInitial = centerName.trim().slice(0, 1) || 'ش';
     const academicYearLabel =
         ACADEMIC_YEAR_LABELS[student?.academicYear] || student?.academicYear || '—';
     const branchName = student?.branch?.name || 'الفرع الرئيسي';
@@ -359,8 +362,8 @@ export function buildStudentQrCardHtml(student, qrSvgMarkup = '') {
         <div class="card">
             <div class="card-header">
                 <div class="brand">
-                    <div class="brand-logo">ش</div>
-                    <div class="brand-title">سنتر شاهين التعليمي</div>
+                    <div class="brand-logo">${escapeHtml(centerInitial)}</div>
+                    <div class="brand-title">${escapeHtml(centerName)}</div>
                 </div>
                 <span class="card-tag">بطاقة طالب</span>
             </div>
@@ -418,6 +421,8 @@ export function printStudentQrCard(student, qrSvgMarkup) {
 // ---------------------------------------------------------------------------
 
 export function buildPaymentReceiptHtml(payment, { format = 'thermal' } = {}) {
+    const centerName = getCachedCenterName();
+    const centerInitial = centerName.trim().slice(0, 1) || 'ش';
     const isThermal = format === 'thermal';
     const receiptNo = payment?.receiptNo || '—';
     const studentName = payment?.student?.name || '—';
@@ -533,7 +538,7 @@ export function buildPaymentReceiptHtml(payment, { format = 'thermal' } = {}) {
 
         const bodyHtml = `
             <div class="header">
-                <div class="center-name">سنتر شاهين التعليمي</div>
+                <div class="center-name">${escapeHtml(centerName)}</div>
                 <div class="doc-title">إيصال سداد اشتراك</div>
                 <div class="receipt-no mono ltr">${escapeHtml(receiptNo)}</div>
             </div>
@@ -557,7 +562,7 @@ export function buildPaymentReceiptHtml(payment, { format = 'thermal' } = {}) {
             </div>
             ${payment?.notes ? `<div class="notes">ملاحظات: ${escapeHtml(payment.notes)}</div>` : ''}
             <div class="footer">
-                <div>شكراً لتعاملكم مع سنتر شاهين التعليمي</div>
+                <div>شكراً لتعاملكم مع ${escapeHtml(centerName)}</div>
                 <div style="margin-top:0.8mm;">تاريخ الطباعة: ${escapeHtml(formatNowCairo())}</div>
             </div>
         `;
@@ -751,9 +756,9 @@ export function buildPaymentReceiptHtml(payment, { format = 'thermal' } = {}) {
         <div class="sheet">
             <div class="top-bar">
                 <div class="brand-wrap">
-                    <div class="logo">ش</div>
+                    <div class="logo">${escapeHtml(centerInitial)}</div>
                     <div>
-                        <div class="center-title">سنتر شاهين التعليمي</div>
+                        <div class="center-title">${escapeHtml(centerName)}</div>
                         <div class="center-sub">${escapeHtml(branchName)}</div>
                     </div>
                 </div>
@@ -837,6 +842,7 @@ export function printPaymentReceipt(payment, options = { format: 'thermal' }) {
 // ---------------------------------------------------------------------------
 
 export function buildDailyClosingReportHtml(closing) {
+    const centerName = getCachedCenterName();
     const branchName = closing?.branch?.name || closing?.branchName || '—';
     const secretaryName = closing?.secretary?.name || closing?.secretaryName || '—';
     const closingDate = closing?.closingDate
@@ -943,7 +949,7 @@ export function buildDailyClosingReportHtml(closing) {
         <div class="header">
             <div>
                 <div class="title">تقرير تقفيل اليومية المالية</div>
-                <div class="sub">سنتر شاهين التعليمي</div>
+                <div class="sub">${escapeHtml(centerName)}</div>
             </div>
             <div class="badge">${escapeHtml(statusLabel)}</div>
         </div>
@@ -1002,33 +1008,60 @@ export function printDailyClosingReport(closing) {
 // 4. Session Attendance Sheet Template (A4)
 // ---------------------------------------------------------------------------
 
+const SESSION_STATUS_LABELS = {
+    SCHEDULED: 'مجدولة',
+    RESCHEDULED: 'معاد جدولتها',
+    CANCELLED: 'ملغاة',
+    CLOSED: 'مغلقة',
+};
+
 export function buildAttendanceSheetHtml(sheet) {
+    const centerName = getCachedCenterName();
     const session = sheet?.session || {};
     const summary = sheet?.summary || {};
-    const rows = Array.isArray(sheet?.rows) ? sheet.rows : [];
+    const rows = Array.isArray(sheet?.attendances)
+        ? sheet.attendances
+        : Array.isArray(sheet?.rows)
+          ? sheet.rows
+          : [];
     const groupName = session.group?.name || '—';
-    const courseName = session.group?.course?.subject || '—';
-    const instructorName = session.group?.course?.instructor?.user?.name || '—';
+    const courseName = session.course?.subject || session.group?.course?.subject || '—';
+    const instructorName =
+        session.course?.instructorName || session.group?.course?.instructor?.user?.name || '—';
     const roomName = session.room?.name || '—';
+    const branchName = session.branch?.name || session.room?.branch?.name || '—';
+    const statusLabel = SESSION_STATUS_LABELS[session.status] || session.status || '—';
     const sessionDate = session.startsAt ? formatDateCairo(session.startsAt) : '—';
     const sessionTime =
         session.startsAt && session.endsAt
             ? `${formatTimeCairo(session.startsAt)} – ${formatTimeCairo(session.endsAt)}`
             : '—';
+    const totalCount = summary.total ?? summary.enrolled ?? rows.length;
 
     const tableRows = rows
-        .map(
-            (row, idx) => `
+        .map((row, idx) => {
+            const yearLabel =
+                ACADEMIC_YEAR_LABELS[row.student?.academicYear] || row.student?.academicYear || '—';
+            const methodLabel = row.isManual
+                ? 'تسجيل يدوي'
+                : row.status === 'ABSENT' && !row.scannedAt
+                  ? 'غياب تلقائي'
+                  : 'مسح QR';
+            const noteText = row.manualReason
+                ? `${methodLabel} — ${row.manualReason}`
+                : methodLabel;
+
+            return `
                 <tr>
                     <td class="tabular">${idx + 1}</td>
-                    <td>${escapeHtml(row.student?.name || '—')}</td>
-                    <td class="ltr tabular">${escapeHtml(row.student?.phone || '—')}</td>
-                    <td>${escapeHtml(ATTENDANCE_STATUS_LABELS[row.status] || row.status || '—')}</td>
+                    <td style="font-weight:700;">${escapeHtml(row.student?.name || '—')}</td>
+                    <td>${escapeHtml(yearLabel)}</td>
+                    <td style="font-weight:700;">${escapeHtml(ATTENDANCE_STATUS_LABELS[row.status] || row.status || '—')}</td>
                     <td class="tabular">${row.scannedAt ? escapeHtml(formatTimeCairo(row.scannedAt)) : '—'}</td>
-                    <td>${escapeHtml(row.manualReason || (row.isManual ? 'تسجيل يدوي' : 'مسح ضوئي'))}</td>
+                    <td>${escapeHtml(noteText)}</td>
                 </tr>
-            `,
-        )
+            `;
+        })
         .join('');
 
     const pageCss = `
@@ -1046,13 +1079,14 @@ export function buildAttendanceSheetHtml(sheet) {
             display: flex;
             justify-content: space-between;
             align-items: flex-end;
+            gap: 12px;
         }
         .title { font-size: 16pt; font-weight: 800; color: #0f766e; }
-        .sub { font-size: 9.5pt; color: #475569; }
+        .sub { font-size: 9.5pt; color: #475569; margin-top: 2px; }
         .meta {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px 14px;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px 18px;
             background: #f8fafc;
             border: 1px solid #e2e8f0;
             border-radius: 6px;
@@ -1068,16 +1102,19 @@ export function buildAttendanceSheetHtml(sheet) {
         .kpi {
             border: 1px solid #cbd5e1;
             border-radius: 6px;
-            padding: 6px;
+            padding: 7px 6px;
             text-align: center;
         }
-        .kpi-lbl { font-size: 8pt; color: #64748b; }
-        .kpi-val { font-size: 12pt; font-weight: 800; }
+        .kpi-lbl { font-size: 8pt; color: #64748b; font-weight: 600; }
+        .kpi-val { font-size: 12.5pt; font-weight: 800; margin-top: 2px; }
         table { width: 100%; border-collapse: collapse; }
         th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: start; }
         th { background: #f1f5f9; font-weight: 700; }
+        tr:nth-child(even) td { background: #f8fafc; }
         .footer {
             margin-top: 18px;
+            padding-top: 8px;
+            border-top: 1px solid #e2e8f0;
             font-size: 8pt;
             color: #64748b;
             display: flex;
@@ -1089,17 +1126,21 @@ export function buildAttendanceSheetHtml(sheet) {
         <div class="header">
             <div>
                 <div class="title">كشف حضور وغياب الحصة</div>
-                <div class="sub">سنتر شاهين التعليمي — ${escapeHtml(groupName)} (${escapeHtml(courseName)})</div>
+                <div class="sub">${escapeHtml(centerName)} — ${escapeHtml(groupName)} (${escapeHtml(courseName)})</div>
             </div>
-            <div class="sub tabular">${escapeHtml(sessionDate)} | ${escapeHtml(sessionTime)}</div>
+            <div style="text-align:end;">
+                <div class="sub tabular" style="font-weight:700;color:#0f172a;">${escapeHtml(sessionDate)}</div>
+                <div class="sub tabular">${escapeHtml(sessionTime)}</div>
+            </div>
         </div>
         <div class="meta">
             <div><strong>المدرس:</strong> ${escapeHtml(instructorName)}</div>
-            <div><strong>القاعة:</strong> ${escapeHtml(roomName)}</div>
-            <div><strong>إجمالي المسكنين:</strong> ${escapeHtml(summary.enrolled ?? rows.length)}</div>
+            <div><strong>المادة:</strong> ${escapeHtml(courseName)}</div>
+            <div><strong>الفرع / القاعة:</strong> ${escapeHtml(branchName)} — ${escapeHtml(roomName)}</div>
+            <div><strong>حالة الحصة:</strong> ${escapeHtml(statusLabel)}</div>
         </div>
         <div class="kpis">
-            <div class="kpi"><div class="kpi-lbl">المسكنون</div><div class="kpi-val tabular">${escapeHtml(summary.enrolled ?? rows.length)}</div></div>
+            <div class="kpi"><div class="kpi-lbl">الإجمالي</div><div class="kpi-val tabular">${escapeHtml(totalCount)}</div></div>
             <div class="kpi"><div class="kpi-lbl">حاضر</div><div class="kpi-val tabular">${escapeHtml(summary.present ?? 0)}</div></div>
             <div class="kpi"><div class="kpi-lbl">متأخر</div><div class="kpi-val tabular">${escapeHtml(summary.late ?? 0)}</div></div>
             <div class="kpi"><div class="kpi-lbl">غائب</div><div class="kpi-val tabular">${escapeHtml(summary.absent ?? 0)}</div></div>
@@ -1110,10 +1151,10 @@ export function buildAttendanceSheetHtml(sheet) {
                 <tr>
                     <th>#</th>
                     <th>اسم الطالب</th>
-                    <th>الموبايل</th>
+                    <th>السنة الدراسية</th>
                     <th>الحالة</th>
                     <th>وقت التسجيل</th>
-                    <th>ملاحظات</th>
+                    <th>طريقة التسجيل / ملاحظات</th>
                 </tr>
             </thead>
             <tbody>
@@ -1121,7 +1162,7 @@ export function buildAttendanceSheetHtml(sheet) {
             </tbody>
         </table>
         <div class="footer">
-            <span>سنتر شاهين التعليمي</span>
+            <span>سنتر شاهين التعليمي — كشف الحضور الرسمي</span>
             <span>تاريخ الطباعة: ${escapeHtml(formatNowCairo())}</span>
         </div>
     `;

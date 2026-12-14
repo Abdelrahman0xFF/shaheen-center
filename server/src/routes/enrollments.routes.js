@@ -37,7 +37,7 @@ router.get(
 );
 router.get(
     '/',
-    authorizeRoles('ADMIN', 'BRANCH_MANAGER', 'SECRETARY', 'INSTRUCTOR'),
+    authorizeRoles('ADMIN', 'BRANCH_MANAGER', 'SECRETARY'),
     enrollmentsController.listEnrollments,
 );
 router.post(

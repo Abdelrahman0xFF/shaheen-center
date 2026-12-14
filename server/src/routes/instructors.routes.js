@@ -18,7 +18,7 @@ router.use(authenticate, enforceBranchScope);
 
 router.get(
     '/',
-    authorizeRoles('ADMIN', 'BRANCH_MANAGER', 'SECRETARY', 'INSTRUCTOR'),
+    authorizeRoles('ADMIN', 'BRANCH_MANAGER', 'SECRETARY'),
     validate({ query: listInstructorsQuerySchema }),
     instructorsController.listInstructors,
 );

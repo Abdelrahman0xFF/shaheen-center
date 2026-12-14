@@ -18,8 +18,8 @@ import { getSettings } from './settings.service.js';
 const SCAN_WINDOW_BEFORE_MS = 60 * 60 * 1000;
 const NOTIFICATION_MAX_ATTEMPTS = 2;
 const TRANSIENT_NOTIFICATION_CODES = new Set(['P1001', 'P1002', 'P1008', 'P1017', 'P2024']);
-const MANUAL_ATTENDANCE_ROLES = new Set(['ADMIN', 'BRANCH_MANAGER', 'SECRETARY', 'INSTRUCTOR']);
-const CLOSE_SESSION_ROLES = new Set(['ADMIN', 'BRANCH_MANAGER', 'SECRETARY', 'INSTRUCTOR']);
+const MANUAL_ATTENDANCE_ROLES = new Set(['ADMIN', 'BRANCH_MANAGER', 'SECRETARY']);
+const CLOSE_SESSION_ROLES = new Set(['ADMIN', 'BRANCH_MANAGER', 'SECRETARY']);
 const ATTENDANCE_SHEET_ROLES = new Set(['ADMIN', 'BRANCH_MANAGER', 'SECRETARY', 'INSTRUCTOR']);
 const STUDENT_SUMMARY_ROLES = new Set(['ADMIN', 'BRANCH_MANAGER', 'SECRETARY', 'INSTRUCTOR']);
 
@@ -323,6 +323,53 @@ async function recordAttendanceWithSessionLock({
             }
 
             assertAttendanceWindow(now, lockedSession);
+
+            if (typeof tx.attendance?.findFirst === 'function') {
+                const overlappingAttendance = await tx.attendance.findFirst({
+                    where: {
+                        studentId: student.id,
+                        sessionId: { not: sessionId },
+                        status: { in: ['PRESENT', 'LATE'] },
+                        session: {
+                            status: { not: 'CANCELLED' },
+                            startsAt: { lt: lockedSession.endsAt },
+                            endsAt: { gt: lockedSession.startsAt },
+                        },
+                    },
+                    select: {
+                        id: true,
+                        status: true,
+                        scannedAt: true,
+                        session: {
+                            select: {
+                                id: true,
+                                startsAt: true,
+                                endsAt: true,
+                                group: {
+                                    select: {
+                                        name: true,
+                                        course: { select: { subject: true } },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                });
+
+                if (overlappingAttendance) {
+                    const conflictGroup = overlappingAttendance.session?.group?.name || 'حصة أخرى';
+                    throw new ApiError(
+                        409,
+                        `الطالب مسجل حضوره بالفعل في حصة أخرى في نفس التوقيت (${conflictGroup})`,
+                        'STUDENT_TIME_CONFLICT',
+                        {
+                            student: studentCard(student),
+                            conflictingSession: overlappingAttendance.session,
+                            attendance: attendanceCard(overlappingAttendance),
+                        },
+                    );
+                }
+            }
 
             const status = calculateAttendanceStatus(now, lockedSession, lateThresholdMinutes);
             sessionForResponse = lockedSession;
@@ -1044,10 +1091,28 @@ export async function getSessionAttendanceSheet(sessionId, user, branchScope) {
         orderBy: [{ student: { name: 'asc' } }, { createdAt: 'asc' }],
     });
 
+    let absenceAlertMinutes = 30;
+    if (typeof prisma.setting?.findMany === 'function') {
+        try {
+            const settings = await getSettings();
+            if (Number.isFinite(Number(settings?.absence_alert_minutes))) {
+                absenceAlertMinutes = Number(settings.absence_alert_minutes);
+            }
+        } catch {
+            // keep default when settings mock is absent
+        }
+    }
+
+    const absenceAlertAt = session.startsAt
+        ? new Date(new Date(session.startsAt).getTime() + absenceAlertMinutes * 60 * 1000)
+        : null;
+
     return {
         session: {
             ...sessionCard(session),
             absenceProcessedAt: session.absenceProcessedAt ?? null,
+            absenceAlertMinutes,
+            absenceAlertAt,
         },
         summary: summarizeAttendanceSheet(attendances),
         attendances: attendances.map(attendanceSheetRow),

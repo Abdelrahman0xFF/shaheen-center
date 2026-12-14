@@ -48,7 +48,7 @@ function addDaysYmd(ymd, deltaDays) {
 
 export function SessionsPage() {
     const { user } = useAuth();
-    const canManage = user?.role === 'ADMIN' || user?.role === 'BRANCH_MANAGER';
+    const canManage = ['ADMIN', 'BRANCH_MANAGER', 'SECRETARY'].includes(user?.role);
     const isBranchViewer = user?.role !== 'INSTRUCTOR';
 
     const [viewMode, setViewMode] = useState('today'); // 'today' | 'week' | 'custom'
@@ -112,6 +112,10 @@ export function SessionsPage() {
                 const today = todayCairoYmd();
                 params.from = today;
                 params.to = addDaysYmd(today, 6);
+            } else if (viewMode === 'past30') {
+                const today = todayCairoYmd();
+                params.from = addDaysYmd(today, -30);
+                params.to = addDaysYmd(today, -1);
             } else {
                 if (fromDate) params.from = fromDate;
                 if (toDate) params.to = toDate;
@@ -381,6 +385,16 @@ export function SessionsPage() {
                         }}
                     >
                         هذا الأسبوع
+                    </Button>
+                    <Button
+                        size="sm"
+                        variant={viewMode === 'past30' ? 'primary' : 'secondary'}
+                        onClick={() => {
+                            setViewMode('past30');
+                            setPage(1);
+                        }}
+                    >
+                        الحصص السابقة (30 يوم)
                     </Button>
                     <Button
                         size="sm"

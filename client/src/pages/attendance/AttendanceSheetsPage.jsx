@@ -19,11 +19,13 @@ import {
     Button,
     Card,
     EmptyState,
+    Input,
     Modal,
     PageHeader,
     Select,
     Table,
 } from '../../components/ui';
+import { useOptionalAuth } from '../../context/AuthContext';
 import { useSafeSubmit } from '../../hooks/useSafeSubmit';
 import { formatDateCairo, formatTimeCairo } from '../../utils/formatters';
 import { printAttendanceSheet } from '../../utils/printTemplates';
@@ -79,10 +81,33 @@ function sessionMeta(session) {
         .join(' • ');
 }
 
-function sessionOptionLabel(session) {
+function todayCairoYmd() {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Africa/Cairo',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).formatToParts(new Date());
+    const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+    return `${map.year}-${map.month}-${map.day}`;
+}
+
+function addDaysYmd(ymd, deltaDays) {
+    const [y, m, d] = ymd.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+    return [
+        dt.getUTCFullYear(),
+        String(dt.getUTCMonth() + 1).padStart(2, '0'),
+        String(dt.getUTCDate()).padStart(2, '0'),
+    ].join('-');
+}
+
+function sessionOptionLabel(session, includeDate = false) {
     const start = session?.localStartTime || formatTimeCairo(session?.startsAt);
     const end = session?.localEndTime || formatTimeCairo(session?.endsAt);
-    return [start && end ? `${start} - ${end}` : start, session?.group?.name]
+    const datePrefix =
+        includeDate && session?.startsAt ? `${formatDateCairo(session.startsAt)} • ` : '';
+    return [datePrefix + (start && end ? `${start} - ${end}` : start), session?.group?.name]
         .filter(Boolean)
         .join(' — ');
 }
@@ -108,6 +133,12 @@ function attendanceMethod(row) {
 }
 
 export function AttendanceSheetsPage() {
+    const auth = useOptionalAuth();
+    const canManageAttendance =
+        !auth?.user || ['ADMIN', 'BRANCH_MANAGER', 'SECRETARY'].includes(auth.user.role);
+
+    const [dateMode, setDateMode] = useState('today'); // 'today' | 'yesterday' | 'last7' | 'custom'
+    const [selectedDate, setSelectedDate] = useState(() => todayCairoYmd());
     const [sessions, setSessions] = useState([]);
     const [sessionsLoading, setSessionsLoading] = useState(true);
     const [sessionsError, setSessionsError] = useState('');
@@ -127,7 +158,20 @@ export function AttendanceSheetsPage() {
         setSessionsError('');
 
         try {
-            const response = await listSessions({ today: 'true', limit: 100 });
+            let params;
+            if (dateMode === 'today') {
+                params = { today: 'true', limit: 100 };
+            } else if (dateMode === 'yesterday') {
+                const y = addDaysYmd(todayCairoYmd(), -1);
+                params = { from: y, to: y, limit: 100 };
+            } else if (dateMode === 'last7') {
+                const today = todayCairoYmd();
+                params = { from: addDaysYmd(today, -6), to: today, limit: 100 };
+            } else {
+                const d = selectedDate || todayCairoYmd();
+                params = { from: d, to: d, limit: 100 };
+            }
+            const response = await listSessions(params);
             const items = response?.data || [];
             setSessions(items);
             setSelectedSessionId((current) => {
@@ -144,7 +188,7 @@ export function AttendanceSheetsPage() {
         } finally {
             setSessionsLoading(false);
         }
-    }, []);
+    }, [dateMode, selectedDate]);
 
     const loadSheet = useCallback(async (sessionId) => {
         if (!sessionId) {
@@ -311,12 +355,43 @@ export function AttendanceSheetsPage() {
             )}
 
             <Card className="space-y-4">
-                <div>
-                    <h2 className="text-lg font-bold text-ink-900">حصة اليوم</h2>
-                    <p className="mt-0.5 text-sm text-ink-600">
-                        اختر الحصة لعرض سجلات الحضور والغياب الخاصة بها.
-                    </p>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h2 className="text-lg font-bold text-ink-900">اختيار الحصة</h2>
+                        <p className="mt-0.5 text-sm text-ink-600">
+                            تصفح حصص اليوم أو الأيام السابقة لعرض سجلات الحضور والغياب.
+                        </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                            { key: 'today', label: 'اليوم' },
+                            { key: 'yesterday', label: 'أمس' },
+                            { key: 'last7', label: 'آخر 7 أيام' },
+                            { key: 'custom', label: 'تاريخ محدد' },
+                        ].map((opt) => (
+                            <Button
+                                key={opt.key}
+                                size="sm"
+                                variant={dateMode === opt.key ? 'primary' : 'secondary'}
+                                onClick={() => setDateMode(opt.key)}
+                            >
+                                {opt.label}
+                            </Button>
+                        ))}
+                    </div>
                 </div>
+
+                {dateMode === 'custom' && (
+                    <div className="max-w-xs">
+                        <Input
+                            label="اختر التاريخ"
+                            type="date"
+                            dir="ltr"
+                            value={selectedDate}
+                            onChange={(e) => setSelectedDate(e.target.value)}
+                        />
+                    </div>
+                )}
 
                 {sessionsLoading ? (
                     <div
@@ -337,8 +412,10 @@ export function AttendanceSheetsPage() {
                 ) : sessions.length === 0 ? (
                     <EmptyState
                         icon={CalendarDays}
-                        title="لا توجد حصص اليوم"
-                        description="لم يتم العثور على حصص لهذا اليوم. سيظهر الكشف عند توفر الحصص."
+                        title={
+                            dateMode === 'today' ? 'لا توجد حصص اليوم' : 'لا توجد حصص في هذه الفترة'
+                        }
+                        description="لم يتم العثور على حصص مطابقة للتاريخ المحدد."
                     />
                 ) : (
                     <Select
@@ -348,7 +425,7 @@ export function AttendanceSheetsPage() {
                         onChange={(event) => setSelectedSessionId(event.target.value)}
                         options={sessions.map((item) => ({
                             value: item.id,
-                            label: sessionOptionLabel(item),
+                            label: sessionOptionLabel(item, dateMode !== 'today'),
                         }))}
                     />
                 )}
@@ -418,25 +495,32 @@ export function AttendanceSheetsPage() {
                                             <Printer className="h-4 w-4" aria-hidden="true" />
                                             طباعة الكشف
                                         </Button>
-                                        <Button
-                                            variant="secondary"
-                                            onClick={() => setManualOpen(true)}
-                                            disabled={manualBlocked || closing}
-                                        >
-                                            <UserCheck className="h-4 w-4" aria-hidden="true" />
-                                            تحضير يدوي
-                                        </Button>
-                                        <Button
-                                            variant="danger"
-                                            onClick={() => {
-                                                setCloseError('');
-                                                setCloseOpen(true);
-                                            }}
-                                            disabled={closeBlocked || closing}
-                                        >
-                                            <Lock className="h-4 w-4" aria-hidden="true" />
-                                            إغلاق الحصة وتسجيل الغياب
-                                        </Button>
+                                        {canManageAttendance && (
+                                            <>
+                                                <Button
+                                                    variant="secondary"
+                                                    onClick={() => setManualOpen(true)}
+                                                    disabled={manualBlocked || closing}
+                                                >
+                                                    <UserCheck
+                                                        className="h-4 w-4"
+                                                        aria-hidden="true"
+                                                    />
+                                                    تحضير يدوي
+                                                </Button>
+                                                <Button
+                                                    variant="danger"
+                                                    onClick={() => {
+                                                        setCloseError('');
+                                                        setCloseOpen(true);
+                                                    }}
+                                                    disabled={closeBlocked || closing}
+                                                >
+                                                    <Lock className="h-4 w-4" aria-hidden="true" />
+                                                    إغلاق الحصة وتسجيل الغياب
+                                                </Button>
+                                            </>
+                                        )}
                                     </div>
                                 </div>
 

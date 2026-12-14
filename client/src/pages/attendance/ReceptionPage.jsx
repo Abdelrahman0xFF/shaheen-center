@@ -270,7 +270,10 @@ export function ReceptionPage() {
             if (result.error) {
                 const backendError = result.error?.response?.data?.error;
                 const feedbackKind =
-                    backendError?.code === 'DUPLICATE_ATTENDANCE' ? 'duplicate' : 'error';
+                    backendError?.code === 'DUPLICATE_SCAN' ||
+                    backendError?.code === 'DUPLICATE_ATTENDANCE'
+                        ? 'duplicate'
+                        : 'error';
                 showScanError(
                     {
                         code: backendError?.code || 'SCAN_FAILED',

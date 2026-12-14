@@ -93,7 +93,7 @@ describe('StudentsPage', () => {
         expect(screen.getByRole('columnheader', { name: 'السنة الدراسية' })).toBeInTheDocument();
         expect(screen.getByRole('columnheader', { name: 'الإجراءات' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: /الملف/ })).toBeInTheDocument();
-        expect(screen.getByPlaceholderText('بحث بالاسم أو رقم الموبايل...')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('بحث باسم الطالب...')).toBeInTheDocument();
     });
 
     it.each(['ADMIN', 'BRANCH_MANAGER', 'SECRETARY'])(

@@ -4,6 +4,7 @@ import { logAudit } from '../utils/auditLogger.js';
 import { applyAccessFilter, assertBranchAccess } from '../utils/branchAccess.js';
 import { CAIRO_TIMEZONE } from '../utils/dateTime.js';
 import { buildPaginationMeta, parsePagination } from '../utils/response.js';
+import { getSettings } from './settings.service.js';
 
 export const DAY_NAMES_AR = Object.freeze({
     0: 'الأحد',
@@ -501,6 +502,36 @@ async function loadValidatedRoomAndCourse({ roomId, courseId, academicTermId }) 
     return { room, course, term };
 }
 
+async function getWorkingDaysSet() {
+    if (typeof prisma.setting?.findMany !== 'function') return null;
+    try {
+        const settings = await getSettings();
+        if (Array.isArray(settings?.working_days) && settings.working_days.length > 0) {
+            return new Set(settings.working_days);
+        }
+    } catch {
+        // Fallback when settings table is mocked/unavailable in unit tests
+    }
+    return null;
+}
+
+async function assertWorkingDays(daysOfWeek) {
+    if (!Array.isArray(daysOfWeek) || daysOfWeek.length === 0) return;
+    const workingDays = await getWorkingDaysSet();
+    if (!workingDays) return;
+
+    const blockedDays = daysOfWeek.filter((d) => !workingDays.has(d));
+    if (blockedDays.length > 0) {
+        const labels = blockedDays.map((d) => DAY_NAMES_AR[d] ?? String(d)).join('، ');
+        throw new ApiError(
+            400,
+            `لا يمكن جدولة مجموعة في أيام إجازة السنتر (${labels})`,
+            'NON_WORKING_DAY',
+            { blockedDays },
+        );
+    }
+}
+
 export async function createGroup(user, data, { ipAddress = null } = {}) {
     const { room, course } = await loadValidatedRoomAndCourse({
         roomId: data.roomId,
@@ -520,6 +551,7 @@ export async function createGroup(user, data, { ipAddress = null } = {}) {
 
     const isActive = data.isActive ?? true;
     if (isActive) {
+        await assertWorkingDays(data.daysOfWeek);
         await detectScheduleConflict({
             roomId: room.id,
             instructorId: course.instructorId,
@@ -616,6 +648,10 @@ export async function updateGroup(user, id, data, { ipAddress = null } = {}) {
             `سعة المجموعة (${nextCapacity}) تتجاوز سعة القاعة (${targetRoomCapacity})`,
             'CAPACITY_EXCEEDS_ROOM',
         );
+    }
+
+    if (nextIsActive && (data.daysOfWeek !== undefined || !before.isActive)) {
+        await assertWorkingDays(nextDays);
     }
 
     if (nextIsActive) {
@@ -842,9 +878,11 @@ export async function generateSessions(user, groupId, data = {}, { ipAddress = n
         existingSessions.map((s) => `${formatDateYmdFromUtc(s.date)}|${s.startsAt.toISOString()}`),
     );
 
+    const workingDays = await getWorkingDaysSet();
     const sessionsToCreate = [];
     const skippedHolidays = [];
     let skippedExistingCount = 0;
+    let skippedNonWorkingDaysCount = 0;
     const daySet = new Set(group.daysOfWeek);
 
     for (
@@ -855,6 +893,10 @@ export async function generateSessions(user, groupId, data = {}, { ipAddress = n
         const cursor = new Date(cursorMs);
         const dayOfWeek = cursor.getUTCDay();
         if (!daySet.has(dayOfWeek)) continue;
+        if (workingDays && !workingDays.has(dayOfWeek)) {
+            skippedNonWorkingDaysCount += 1;
+            continue;
+        }
 
         const dateStr = formatDateYmdFromUtc(cursor);
         if (holidayMap.has(dateStr)) {

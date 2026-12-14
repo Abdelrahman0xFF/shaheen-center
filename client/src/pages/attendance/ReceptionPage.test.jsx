@@ -279,7 +279,7 @@ describe('ReceptionPage', () => {
         expect(screen.getByText('أحمد محمود')).toBeInTheDocument();
         expect(screen.getByText('الحالة السابقة:')).toBeInTheDocument();
         expect(screen.getAllByText('حاضر').length).toBeGreaterThan(0);
-        expect(emitScanFeedback).toHaveBeenCalledWith('error', { soundEnabled: true });
+        expect(emitScanFeedback).toHaveBeenCalledWith('duplicate', { soundEnabled: true });
         expect(screen.queryByText('انتهى وقت تسجيل الحضور.')).not.toBeInTheDocument();
         expect(input).toHaveValue('');
     });

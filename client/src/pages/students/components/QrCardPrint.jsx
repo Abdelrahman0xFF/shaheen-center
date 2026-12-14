@@ -3,6 +3,7 @@ import { Printer, QrCode, User } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Button, Modal } from '../../../components/ui';
 import { printStudentQrCard } from '../../../utils/printTemplates';
+import { useCenterSettings } from '../../../utils/settingsStore';
 
 const ACADEMIC_YEAR_LABELS = {
     '1_PREP': 'الأول الإعدادي',
@@ -15,6 +16,7 @@ const ACADEMIC_YEAR_LABELS = {
 
 export function QrCardPrint({ isOpen, onClose, student }) {
     const qrWrapperRef = useRef(null);
+    const { center_name: centerName } = useCenterSettings({ autoLoad: false });
 
     if (!student) return null;
 
@@ -33,9 +35,9 @@ export function QrCardPrint({ isOpen, onClose, student }) {
                     <div className="flex items-center justify-between bg-brand-700 px-4 py-2.5 text-white">
                         <div className="flex items-center gap-2">
                             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/15 text-sm font-extrabold">
-                                ش
+                                {(centerName || 'ش').trim().slice(0, 1)}
                             </span>
-                            <span className="text-sm font-bold">سنتر شاهين التعليمي</span>
+                            <span className="text-sm font-bold">{centerName}</span>
                         </div>
                         <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-semibold">
                             بطاقة طالب

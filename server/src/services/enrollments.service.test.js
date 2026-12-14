@@ -259,4 +259,54 @@ describe('enrollments.service', () => {
             ),
         ).rejects.toMatchObject({ statusCode: 400, code: 'VALIDATION_ERROR' });
     });
+
+    it('enrollStudent: rejects overlapping group schedule with 409 STUDENT_SCHEDULE_CONFLICT', async () => {
+        prisma.student.findFirst.mockResolvedValueOnce({
+            id: 'stu-1',
+            branchId: 'br-1',
+            deletedAt: null,
+        });
+        prisma.enrollment.findFirst.mockResolvedValueOnce(null);
+        prisma.group.findUnique.mockResolvedValueOnce({
+            id: 'grp-new',
+            name: 'مجموعة الفيزياء',
+            capacity: 30,
+            isActive: true,
+            daysOfWeek: [0, 2],
+            startTime: '16:00',
+            endTime: '18:00',
+            academicTermId: 'term-1',
+            room: {
+                id: 'room-1',
+                capacity: 35,
+                branchId: 'br-1',
+                isActive: true,
+                branch: { isActive: true },
+            },
+            course: { id: 'c-2', isActive: true, instructor: { isActive: true } },
+            _count: { enrollments: 5 },
+        });
+        prisma.enrollment.findMany.mockResolvedValueOnce([
+            {
+                id: 'enr-existing',
+                group: {
+                    id: 'grp-math',
+                    name: 'مجموعة الرياضيات',
+                    daysOfWeek: [0, 3],
+                    startTime: '17:00',
+                    endTime: '19:00',
+                    academicTermId: 'term-1',
+                },
+            },
+        ]);
+
+        await expect(
+            enrollStudent(
+                { studentId: 'stu-1', groupId: 'grp-new' },
+                { id: 'u-sec', role: 'SECRETARY' },
+                ['br-1'],
+            ),
+        ).rejects.toMatchObject({ statusCode: 409, code: 'STUDENT_SCHEDULE_CONFLICT' });
+        expect(prisma.enrollment.create).not.toHaveBeenCalled();
+    });
 });

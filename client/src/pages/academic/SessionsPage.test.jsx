@@ -83,14 +83,24 @@ describe('SessionsPage', () => {
         expect(await screen.findByRole('status')).toHaveTextContent('5 إشعار');
     });
 
-    it('hides cancel and reschedule actions for SECRETARY role', async () => {
-        authMock.role = 'SECRETARY';
+    it('hides cancel and reschedule actions for INSTRUCTOR role', async () => {
+        authMock.role = 'INSTRUCTOR';
         render(<SessionsPage />);
 
         const table = await screen.findByRole('table');
         expect(within(table).getByText('مجموعة أ')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /تعديل الموعد/ })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /إلغاء/ })).not.toBeInTheDocument();
+    });
+
+    it('shows cancel and reschedule actions for SECRETARY role', async () => {
+        authMock.role = 'SECRETARY';
+        render(<SessionsPage />);
+
+        const table = await screen.findByRole('table');
+        expect(within(table).getByText('مجموعة أ')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /تعديل الموعد/ })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /إلغاء/ })).toBeInTheDocument();
     });
 
     it('displays reschedule conflict error inside modal when backend rejects', async () => {

@@ -78,26 +78,30 @@ describe('printTemplates', () => {
             session: {
                 startsAt: '2026-12-12T14:00:00.000Z',
                 endsAt: '2026-12-12T16:00:00.000Z',
+                status: 'CLOSED',
                 room: { name: 'قاعة 1' },
-                group: {
-                    name: 'مجموعة السبت',
-                    course: {
-                        subject: 'رياضيات',
-                        instructor: { user: { name: 'أ. محمود' } },
-                    },
-                },
+                branch: { name: 'فرع الدقي' },
+                group: { name: 'مجموعة السبت' },
+                course: { subject: 'رياضيات', instructorName: 'أ. محمود' },
             },
-            summary: { enrolled: 2, present: 1, late: 0, absent: 1, excused: 0 },
-            rows: [
+            summary: { total: 2, present: 1, late: 0, absent: 1, excused: 0 },
+            attendances: [
                 {
-                    student: { name: 'طالب 1', phone: '01000000001' },
+                    id: 'att-1',
+                    student: { name: 'طالب 1', academicYear: '3_SEC' },
                     status: 'PRESENT',
                     scannedAt: '2026-12-12T14:05:00.000Z',
+                    isManual: false,
                 },
             ],
         });
         expect(sheetHtml).toContain('كشف حضور وغياب الحصة');
         expect(sheetHtml).toContain('مجموعة السبت');
+        expect(sheetHtml).toContain('رياضيات');
+        expect(sheetHtml).toContain('أ. محمود');
+        expect(sheetHtml).toContain('فرع الدقي');
+        expect(sheetHtml).toContain('طالب 1');
+        expect(sheetHtml).toContain('الثالث الثانوي');
         expect(sheetHtml).toContain('حاضر');
     });
 });

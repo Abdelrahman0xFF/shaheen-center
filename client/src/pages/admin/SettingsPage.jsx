@@ -24,6 +24,7 @@ import {
     Table,
 } from '../../components/ui';
 import { formatDateCairo } from '../../utils/formatters';
+import { setCenterSettings } from '../../utils/settingsStore';
 import { failedSubmissionMessage, safeSubmissionMessage } from '../../utils/submission';
 import { useSafeSubmit } from '../../hooks/useSafeSubmit';
 
@@ -92,12 +93,14 @@ export function SettingsPage() {
         setNotice('');
         setError('');
         try {
-            await updateSettings({
+            const payload = {
                 center_name: settings.center_name,
                 late_threshold_minutes: Number(settings.late_threshold_minutes),
                 absence_alert_minutes: Number(settings.absence_alert_minutes),
                 working_days: settings.working_days,
-            });
+            };
+            const res = await updateSettings(payload);
+            setCenterSettings(res?.data || payload);
             setNotice('تم حفظ الإعدادات');
             await loadSettings();
         } catch (err) {

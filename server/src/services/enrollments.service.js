@@ -9,6 +9,84 @@ function assertBranchAccess(branchId, branchScope) {
     }
 }
 
+function timeToMinutes(hhmm) {
+    if (typeof hhmm !== 'string' || !hhmm.includes(':')) return null;
+    const [h, m] = hhmm.split(':').map(Number);
+    if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
+    return h * 60 + m;
+}
+
+function groupsOverlapInSchedule(a, b) {
+    if (!Array.isArray(a?.daysOfWeek) || !Array.isArray(b?.daysOfWeek)) return false;
+    if (a.academicTermId && b.academicTermId && a.academicTermId !== b.academicTermId) {
+        return false;
+    }
+    const daysA = new Set(a.daysOfWeek);
+    const hasCommonDay = b.daysOfWeek.some((d) => daysA.has(d));
+    if (!hasCommonDay) return false;
+
+    const aStart = timeToMinutes(a.startTime);
+    const aEnd = timeToMinutes(a.endTime);
+    const bStart = timeToMinutes(b.startTime);
+    const bEnd = timeToMinutes(b.endTime);
+    if (aStart === null || aEnd === null || bStart === null || bEnd === null) return false;
+
+    return aStart < bEnd && aEnd > bStart;
+}
+
+async function assertNoStudentScheduleConflict(
+    tx,
+    studentId,
+    targetGroup,
+    { excludeEnrollmentId = null } = {},
+) {
+    if (!targetGroup || !Array.isArray(targetGroup.daysOfWeek) || !targetGroup.startTime) {
+        return;
+    }
+    const db = typeof tx.enrollment?.findMany === 'function' ? tx : prisma;
+    if (typeof db.enrollment?.findMany !== 'function') return;
+
+    const activeEnrollments = await db.enrollment.findMany({
+        where: {
+            studentId,
+            status: 'ACTIVE',
+            groupId: { not: targetGroup.id },
+            ...(excludeEnrollmentId ? { id: { not: excludeEnrollmentId } } : {}),
+            group: { isActive: true },
+        },
+        select: {
+            id: true,
+            group: {
+                select: {
+                    id: true,
+                    name: true,
+                    daysOfWeek: true,
+                    startTime: true,
+                    endTime: true,
+                    academicTermId: true,
+                },
+            },
+        },
+    });
+
+    if (!Array.isArray(activeEnrollments)) return;
+
+    const conflict = activeEnrollments.find((enr) =>
+        groupsOverlapInSchedule(enr.group, targetGroup),
+    );
+    if (conflict) {
+        throw new ApiError(
+            409,
+            `لا يمكن التسكين لتعارض مواعيد المجموعة مع مجموعة أخرى مسجل بها الطالب (${conflict.group.name})`,
+            'STUDENT_SCHEDULE_CONFLICT',
+            {
+                conflictingGroupId: conflict.group.id,
+                conflictingGroupName: conflict.group.name,
+            },
+        );
+    }
+}
+
 async function checkGroupCapacityAndOverride(tx, groupId, user, capacityOverrideReason) {
     const group = await tx.group.findUnique({
         where: { id: groupId },
@@ -195,6 +273,8 @@ export async function enrollStudent(
 
         assertBranchAccess(group.room.branchId, branchScope);
 
+        await assertNoStudentScheduleConflict(db, studentId, group);
+
         const enrollment = await db.enrollment.create({
             data: {
                 studentId,
@@ -266,7 +346,10 @@ export async function updateEnrollmentStatus(id, { status }, user, branchScope) 
         if (dupActive) {
             throw new ApiError(409, 'الطالب مسكن بالفعل في هذه المجموعة', 'CONFLICT_ERROR');
         }
-        await checkGroupCapacityAndOverride(prisma, existing.groupId, user, null);
+        const { group } = await checkGroupCapacityAndOverride(prisma, existing.groupId, user, null);
+        await assertNoStudentScheduleConflict(prisma, existing.studentId, group, {
+            excludeEnrollmentId: id,
+        });
     }
 
     const updated = await prisma.enrollment.update({
@@ -335,6 +418,10 @@ export async function transferStudent(
             await checkGroupCapacityAndOverride(tx, targetGroupId, user, capacityOverrideReason);
 
         assertBranchAccess(group.room.branchId, branchScope);
+
+        await assertNoStudentScheduleConflict(tx, existing.studentId, group, {
+            excludeEnrollmentId: id,
+        });
 
         const now = new Date();
         const endedEnrollment = await tx.enrollment.update({

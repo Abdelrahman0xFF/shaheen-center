@@ -24,6 +24,10 @@ export function redactSensitive(value, depth = 0, seen = new WeakSet()) {
     if (type === 'bigint') return value.toString();
     if (type === 'function' || type === 'symbol') return undefined;
 
+    if (value instanceof Date) {
+        return Number.isNaN(value.getTime()) ? null : value.toISOString();
+    }
+
     if (value instanceof Error) {
         return { name: value.name, message: String(value.message).slice(0, MAX_STRING_LENGTH) };
     }

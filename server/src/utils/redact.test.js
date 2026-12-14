@@ -34,4 +34,17 @@ describe('redactSensitive', () => {
         const long = 'a'.repeat(600);
         expect(redactSensitive(long).length).toBeLessThan(600);
     });
+
+    it('preserves Date instances as ISO strings instead of empty objects', () => {
+        const startsAt = new Date('2026-12-12T10:00:00.000Z');
+        const scannedAt = new Date('2026-12-12T10:05:00.000Z');
+        const out = redactSensitive({
+            session: { startsAt },
+            attendance: { scannedAt },
+            invalidDate: new Date('invalid'),
+        });
+        expect(out.session.startsAt).toBe('2026-12-12T10:00:00.000Z');
+        expect(out.attendance.scannedAt).toBe('2026-12-12T10:05:00.000Z');
+        expect(out.invalidDate).toBeNull();
+    });
 });

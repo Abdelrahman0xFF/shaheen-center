@@ -30,13 +30,13 @@ router.get(
 );
 router.patch(
     '/:id/cancel',
-    authorizeRoles('ADMIN', 'BRANCH_MANAGER'),
+    authorizeRoles('ADMIN', 'BRANCH_MANAGER', 'SECRETARY'),
     validate({ params: sessionIdParamSchema, body: cancelSessionSchema }),
     sessionsController.cancelSession,
 );
 router.patch(
     '/:id/reschedule',
-    authorizeRoles('ADMIN', 'BRANCH_MANAGER'),
+    authorizeRoles('ADMIN', 'BRANCH_MANAGER', 'SECRETARY'),
     validate({ params: sessionIdParamSchema, body: rescheduleSessionSchema }),
     sessionsController.rescheduleSession,
 );

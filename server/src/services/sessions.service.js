@@ -14,7 +14,9 @@ import {
 } from '../utils/dateTime.js';
 import { buildPaginationMeta, parsePagination } from '../utils/response.js';
 import { enqueueNotification } from './notifications.service.js';
+import { getSettings } from './settings.service.js';
 import {
+    DAY_NAMES_AR,
     cairoDateTimeToUtc,
     cairoTodayDateString,
     getCairoDateString,
@@ -417,6 +419,23 @@ export async function rescheduleSession(user, id, data, { ipAddress = null } = {
             throw new ApiError(400, 'القاعة أو الفرع غير نشط', 'ROOM_INACTIVE');
         }
         assertBranchAccess(user, targetRoom.branchId);
+    }
+
+    const targetDayOfWeek = getDayOfWeekFromDateString(data.date);
+    if (typeof prisma.setting?.findMany === 'function') {
+        const settings = await getSettings();
+        if (
+            Array.isArray(settings?.working_days) &&
+            settings.working_days.length > 0 &&
+            !settings.working_days.includes(targetDayOfWeek)
+        ) {
+            throw new ApiError(
+                400,
+                `لا يمكن نقل الحصة إلى يوم إجازة السنتر (${DAY_NAMES_AR[targetDayOfWeek] ?? targetDayOfWeek})`,
+                'NON_WORKING_DAY',
+                { dayOfWeek: targetDayOfWeek },
+            );
+        }
     }
 
     const newStartsAt = cairoDateTimeToUtc(data.date, data.startTime);

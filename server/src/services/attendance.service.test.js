@@ -1030,87 +1030,15 @@ describe('attendance.service', () => {
             expect(enqueueNotificationMock).not.toHaveBeenCalled();
         });
 
-        it('allows an instructor to mark attendance only for their own session', async () => {
+        it('rejects INSTRUCTOR from marking manual attendance (403 FORBIDDEN)', async () => {
             const instructor = { id: 'inst-user-1', role: 'INSTRUCTOR', branchIds: [] };
 
-            await markManualAttendance(manualInput, instructor, []);
-
-            expect(prismaMock.student.findFirst).toHaveBeenNthCalledWith(
-                1,
-                expect.objectContaining({
-                    where: { id: 'stu-1', deletedAt: null },
-                }),
-            );
-            expect(prismaMock.student.findFirst).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    where: expect.objectContaining({
-                        AND: expect.arrayContaining([
-                            {
-                                enrollments: {
-                                    some: {
-                                        status: 'ACTIVE',
-                                        group: {
-                                            course: {
-                                                instructor: { userId: 'inst-user-1' },
-                                            },
-                                        },
-                                    },
-                                },
-                            },
-                        ]),
-                    }),
-                }),
-            );
-            expect(txMock.attendance.create).toHaveBeenCalledTimes(1);
-            expect(logAuditMock).toHaveBeenCalledTimes(1);
-        });
-
-        it('rejects an instructor when the student exists but is outside instructor ownership', async () => {
-            prismaMock.student.findFirst
-                .mockResolvedValueOnce(makeStudent()) // unscoped existence check
-                .mockResolvedValueOnce(null); // ownership-scoped check
-
             await expectApiError(
-                markManualAttendance(
-                    manualInput,
-                    { id: 'inst-user-1', role: 'INSTRUCTOR', branchIds: [] },
-                    [],
-                ),
+                markManualAttendance(manualInput, instructor, []),
                 403,
                 'FORBIDDEN',
             );
             expect(prismaMock.$transaction).not.toHaveBeenCalled();
-            expect(logAuditMock).not.toHaveBeenCalled();
-        });
-
-        it('rejects an instructor who does not own the locked session', async () => {
-            txMock.session.findUnique.mockResolvedValue(
-                makeSession({
-                    group: {
-                        id: 'grp-1',
-                        name: 'مجموعة الأحد',
-                        courseId: 'course-1',
-                        course: {
-                            id: 'course-1',
-                            subject: 'رياضيات',
-                            instructor: {
-                                userId: 'other-instructor',
-                                user: { name: 'أ. آخر' },
-                            },
-                        },
-                    },
-                }),
-            );
-
-            await expectApiError(
-                markManualAttendance(
-                    manualInput,
-                    { id: 'inst-user-1', role: 'INSTRUCTOR', branchIds: [] },
-                    [],
-                ),
-                404,
-                'SESSION_NOT_FOUND',
-            );
             expect(txMock.attendance.create).not.toHaveBeenCalled();
             expect(logAuditMock).not.toHaveBeenCalled();
         });
@@ -1770,35 +1698,17 @@ describe('attendance.service', () => {
             expect(logAuditMock).not.toHaveBeenCalled();
         });
 
-        it('allows an instructor to close only their own session', async () => {
+        it('rejects INSTRUCTOR from closing a session (403 FORBIDDEN)', async () => {
             vi.setSystemTime(AFTER_SESSION);
             const instructor = { id: 'inst-user-1', role: 'INSTRUCTOR', branchIds: [] };
 
-            await expect(closeSessionAttendance(closeInput, instructor, [])).resolves.toBeTruthy();
-
-            txMock.session.findUnique.mockResolvedValue(
-                makeSession({
-                    group: {
-                        id: 'grp-1',
-                        name: 'مجموعة الأحد',
-                        courseId: 'course-1',
-                        course: {
-                            id: 'course-1',
-                            subject: 'رياضيات',
-                            instructor: {
-                                userId: 'other-instructor',
-                                user: { name: 'أ. آخر' },
-                            },
-                        },
-                    },
-                }),
-            );
-
             await expectApiError(
                 closeSessionAttendance(closeInput, instructor, []),
-                404,
-                'SESSION_NOT_FOUND',
+                403,
+                'FORBIDDEN',
             );
+            expect(prismaMock.$transaction).not.toHaveBeenCalled();
+            expect(logAuditMock).not.toHaveBeenCalled();
         });
 
         it('rejects an unsupported role before any database access', async () => {

@@ -337,7 +337,6 @@ describe('students.service', () => {
             {
                 id: 'stu-1',
                 name: 'طالب آمن',
-                phone: '01012345678',
                 academicYear: '3_SEC',
                 branch: { name: 'الفرع الرئيسي' },
             },
@@ -347,7 +346,6 @@ describe('students.service', () => {
                 select: {
                     id: true,
                     name: true,
-                    phone: true,
                     academicYear: true,
                     branch: { select: { name: true } },
                 },

@@ -41,7 +41,6 @@ function sanitizeStudentForRole(student, role, { decryptNationalId = false } = {
 const INSTRUCTOR_STUDENT_LIST_SELECT = {
     id: true,
     name: true,
-    phone: true,
     academicYear: true,
     branch: { select: { name: true } },
 };
@@ -52,7 +51,6 @@ function sanitizeInstructorStudentListItem(student) {
     return {
         id: student.id,
         name: student.name,
-        phone: student.phone,
         academicYear: student.academicYear,
         branch: student.branch ? { name: student.branch.name } : null,
     };
@@ -241,7 +239,6 @@ function buildInstructorStudentProfileSelect(userId) {
     return {
         id: true,
         name: true,
-        phone: true,
         academicYear: true,
         photoUrl: true,
         branch: { select: { id: true, name: true } },

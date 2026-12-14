@@ -97,11 +97,13 @@ export function StudentsPage() {
             render: (row) => (
                 <div>
                     <div className="font-semibold text-ink-900">{row.name}</div>
-                    <div>
-                        <span className="inline-block text-xs text-ink-600" dir="ltr">
-                            {row.phone}
-                        </span>
-                    </div>
+                    {!isInstructor && row.phone && (
+                        <div>
+                            <span className="inline-block text-xs text-ink-600" dir="ltr">
+                                {row.phone}
+                            </span>
+                        </div>
+                    )}
                 </div>
             ),
         },
@@ -210,7 +212,9 @@ export function StudentsPage() {
                             placeholder={
                                 user?.role === 'ADMIN'
                                     ? 'بحث بالاسم، الموبايل، أو الرقم القومي...'
-                                    : 'بحث بالاسم أو رقم الموبايل...'
+                                    : isInstructor
+                                      ? 'بحث باسم الطالب...'
+                                      : 'بحث بالاسم أو رقم الموبايل...'
                             }
                             className="ps-9"
                         />
