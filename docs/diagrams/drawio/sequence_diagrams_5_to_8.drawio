@@ -1,0 +1,669 @@
+<mxfile host="65bd71144e">
+    <diagram id="sq05" name="SQ-05 Group &amp; Sessions">
+        <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1230" pageHeight="1105" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="sq05_33" value="4. 409 SCHEDULE_CONFLICT" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#374151;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="418" y="397" width="274" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq05_11" value="SQ-05: Group Conflict Detection &amp; Session Generation (FR-ORG-04..07, AC-04)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=17;fontStyle=1;fontColor=#111827;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="40" y="14" width="1150" height="32" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq05_12" value="" style="endArrow=none;dashed=1;dashPattern=6 6;html=1;strokeColor=#6B7280;strokeWidth=1.3;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="120" y="119" as="sourcePoint"/>
+                        <mxPoint x="120" y="1065" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq05_13" value="" style="endArrow=none;dashed=1;dashPattern=6 6;html=1;strokeColor=#6B7280;strokeWidth=1.3;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="410" y="119" as="sourcePoint"/>
+                        <mxPoint x="410" y="1065" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq05_14" value="" style="endArrow=none;dashed=1;dashPattern=6 6;html=1;strokeColor=#6B7280;strokeWidth=1.3;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="119" as="sourcePoint"/>
+                        <mxPoint x="700" y="1065" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq05_15" value="" style="endArrow=none;dashed=1;dashPattern=6 6;html=1;strokeColor=#6B7280;strokeWidth=1.3;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="990" y="119" as="sourcePoint"/>
+                        <mxPoint x="990" y="1065" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq05_16" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2563EB;strokeWidth=1.6;" parent="1" vertex="1">
+                    <mxGeometry x="325" y="383" width="750" height="252" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq05_17" value="alt" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=1.4;fontSize=11;fontStyle=1;fontColor=#1D4ED8;fontFamily=Segoe UI;align=center;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="325" y="383" width="52" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq05_18" value="[Room or Instructor conflict detected]" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;fontSize=11;fontStyle=1;fontColor=#1D4ED8;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="383" y="384" width="680" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq05_19" value="" style="endArrow=none;dashed=1;dashPattern=6 4;html=1;strokeColor=#2563EB;strokeWidth=1.3;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="325" y="485" as="sourcePoint"/>
+                        <mxPoint x="1075" y="485" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq05_20" value="[No conflict]" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;fontSize=11;fontStyle=1;fontColor=#1D4ED8;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="337" y="488" width="720" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq05_21" value="Admin / Manager" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#B45309;strokeWidth=1.6;fontSize=12;fontStyle=1;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="32" y="65" width="176" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq05_22" value="GroupsPage" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#1D4ED8;strokeWidth=1.6;fontSize=12;fontStyle=1;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="322" y="65" width="176" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq05_23" value="GroupsService" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.6;fontSize=12;fontStyle=1;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="612" y="65" width="176" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq05_24" value="Database" style="shape=cylinder3;boundedLbl=1;size=8;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#15803D;strokeWidth=1.6;fontSize=12;fontStyle=1;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="902" y="65" width="176" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq05_25" value="Phase 1 — Create Group with Schedule Conflict Check" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;strokeWidth=1.2;fontSize=12;fontStyle=1;fontColor=#1F2937;fontFamily=Segoe UI;align=center;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="60" y="175" width="1110" height="26" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq05_26" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="120" y="217" as="sourcePoint"/>
+                        <mxPoint x="410" y="217" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq05_27" value="1. Submit group (course, room, days, start/end time)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="100" y="193" width="330" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq05_28" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="410" y="269" as="sourcePoint"/>
+                        <mxPoint x="700" y="269" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq05_29" value="2. POST /api/groups" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="418" y="245" width="274" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq05_30" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="321" as="sourcePoint"/>
+                        <mxPoint x="990" y="321" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq05_31" value="3. Check overlapping Room / Instructor groups &amp; sessions" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="668" y="297" width="354" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq05_32" value="" style="endArrow=open;endSize=9;dashed=1;dashPattern=5 4;html=1;strokeColor=#4B5563;strokeWidth=1.4;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="421" as="sourcePoint"/>
+                        <mxPoint x="410" y="421" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq05_34" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="519" as="sourcePoint"/>
+                        <mxPoint x="990" y="519" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq05_35" value="5. Save Group &amp; write AuditLog" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="708" y="495" width="274" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq05_36" value="" style="endArrow=open;endSize=9;dashed=1;dashPattern=5 4;html=1;strokeColor=#4B5563;strokeWidth=1.4;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="571" as="sourcePoint"/>
+                        <mxPoint x="410" y="571" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq05_37" value="6. 201 Created (group)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#374151;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="418" y="547" width="274" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq05_38" value="Phase 2 — Generate Term Sessions" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;strokeWidth=1.2;fontSize=12;fontStyle=1;fontColor=#1F2937;fontFamily=Segoe UI;align=center;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="60" y="669" width="1110" height="26" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq05_39" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="120" y="711" as="sourcePoint"/>
+                        <mxPoint x="410" y="711" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq05_40" value="7. Generate sessions for date range (from..to)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="118" y="687" width="294" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq05_41" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="410" y="763" as="sourcePoint"/>
+                        <mxPoint x="700" y="763" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq05_42" value="8. POST /api/groups/:id/generate-sessions" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="418" y="739" width="274" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq05_43" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="815" as="sourcePoint"/>
+                        <mxPoint x="990" y="815" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq05_44" value="9. Load Group &amp; Holidays in range" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="708" y="791" width="274" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq05_45" value="" style="endArrow=block;endFill=1;endSize=8;html=1;strokeColor=#1F2937;strokeWidth=1.4;rounded=0;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="867" as="sourcePoint"/>
+                        <mxPoint x="700" y="893" as="targetPoint"/>
+                        <Array as="points">
+                            <mxPoint x="742" y="867"/>
+                            <mxPoint x="742" y="893"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq05_46" value="10. Expand weekdays (Cairo -&gt; UTC) &amp; skip Holidays" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;" parent="1" vertex="1">
+                    <mxGeometry x="748" y="863" width="260" height="36" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq05_47" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="925" as="sourcePoint"/>
+                        <mxPoint x="990" y="925" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq05_48" value="11. Bulk insert Sessions &amp; write AuditLog" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="708" y="901" width="274" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq05_49" value="" style="endArrow=open;endSize=9;dashed=1;dashPattern=5 4;html=1;strokeColor=#4B5563;strokeWidth=1.4;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="977" as="sourcePoint"/>
+                        <mxPoint x="410" y="977" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq05_50" value="12. 201 Created (createdCount, skippedHolidays)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#374151;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="405" y="953" width="300" height="22" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+    <diagram id="sq06" name="SQ-06 Enrollment Override">
+        <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1230" pageHeight="777" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="sq06_34" value="4. 409 CAPACITY_EXCEEDED" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#374151;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="418" y="343" width="274" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq06_11" value="SQ-06: Student Enrollment &amp; Admin Capacity Override (FR-ENR-01..03, FR-ORG-06)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=17;fontStyle=1;fontColor=#111827;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="40" y="14" width="1150" height="32" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq06_12" value="" style="endArrow=none;dashed=1;dashPattern=6 6;html=1;strokeColor=#6B7280;strokeWidth=1.3;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="120" y="119" as="sourcePoint"/>
+                        <mxPoint x="120" y="737" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq06_13" value="" style="endArrow=none;dashed=1;dashPattern=6 6;html=1;strokeColor=#6B7280;strokeWidth=1.3;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="410" y="119" as="sourcePoint"/>
+                        <mxPoint x="410" y="737" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq06_14" value="" style="endArrow=none;dashed=1;dashPattern=6 6;html=1;strokeColor=#6B7280;strokeWidth=1.3;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="119" as="sourcePoint"/>
+                        <mxPoint x="700" y="737" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq06_15" value="" style="endArrow=none;dashed=1;dashPattern=6 6;html=1;strokeColor=#6B7280;strokeWidth=1.3;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="990" y="119" as="sourcePoint"/>
+                        <mxPoint x="990" y="737" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq06_16" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2563EB;strokeWidth=1.6;" parent="1" vertex="1">
+                    <mxGeometry x="325" y="329" width="750" height="350" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq06_17" value="alt" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=1.4;fontSize=11;fontStyle=1;fontColor=#1D4ED8;fontFamily=Segoe UI;align=center;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="325" y="329" width="52" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq06_18" value="[Group full &amp; not Admin with reason]" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;fontSize=11;fontStyle=1;fontColor=#1D4ED8;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="383" y="330" width="680" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq06_19" value="" style="endArrow=none;dashed=1;dashPattern=6 4;html=1;strokeColor=#2563EB;strokeWidth=1.3;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="325" y="431" as="sourcePoint"/>
+                        <mxPoint x="1075" y="431" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq06_20" value="[Student schedule overlaps another group]" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;fontSize=11;fontStyle=1;fontColor=#1D4ED8;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="337" y="434" width="720" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq06_21" value="" style="endArrow=none;dashed=1;dashPattern=6 4;html=1;strokeColor=#2563EB;strokeWidth=1.3;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="325" y="529" as="sourcePoint"/>
+                        <mxPoint x="1075" y="529" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq06_22" value="[Valid enrollment (or Admin capacity override)]" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;fontSize=11;fontStyle=1;fontColor=#1D4ED8;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="337" y="532" width="720" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq06_23" value="Staff" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#B45309;strokeWidth=1.6;fontSize=12;fontStyle=1;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="32" y="65" width="176" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq06_24" value="EnrollModal" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#1D4ED8;strokeWidth=1.6;fontSize=12;fontStyle=1;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="322" y="65" width="176" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq06_25" value="EnrollmentsService" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.6;fontSize=12;fontStyle=1;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="612" y="65" width="176" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq06_26" value="Database" style="shape=cylinder3;boundedLbl=1;size=8;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#15803D;strokeWidth=1.6;fontSize=12;fontStyle=1;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="902" y="65" width="176" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq06_27" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="120" y="163" as="sourcePoint"/>
+                        <mxPoint x="410" y="163" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq06_28" value="1. Select student, group (+ optional override reason)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="97" y="139" width="336" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq06_29" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="410" y="215" as="sourcePoint"/>
+                        <mxPoint x="700" y="215" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq06_30" value="2. POST /api/enrollments" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="418" y="191" width="274" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq06_31" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="267" as="sourcePoint"/>
+                        <mxPoint x="990" y="267" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq06_32" value="3. Check Group/Room capacity &amp; student schedule overlap" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="671" y="243" width="348" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq06_33" value="" style="endArrow=open;endSize=9;dashed=1;dashPattern=5 4;html=1;strokeColor=#4B5563;strokeWidth=1.4;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="367" as="sourcePoint"/>
+                        <mxPoint x="410" y="367" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq06_35" value="" style="endArrow=open;endSize=9;dashed=1;dashPattern=5 4;html=1;strokeColor=#4B5563;strokeWidth=1.4;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="465" as="sourcePoint"/>
+                        <mxPoint x="410" y="465" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq06_36" value="5. 409 STUDENT_SCHEDULE_CONFLICT" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#374151;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="418" y="441" width="274" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq06_37" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="563" as="sourcePoint"/>
+                        <mxPoint x="990" y="563" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq06_38" value="6. Save ACTIVE Enrollment (+ AuditLog if overridden)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="680" y="539" width="330" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq06_39" value="" style="endArrow=open;endSize=9;dashed=1;dashPattern=5 4;html=1;strokeColor=#4B5563;strokeWidth=1.4;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="615" as="sourcePoint"/>
+                        <mxPoint x="410" y="615" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq06_40" value="7. 201 Created (enrollment)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#374151;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="418" y="591" width="274" height="22" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+    <diagram id="sq07" name="SQ-07 Session Close">
+        <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1230" pageHeight="871" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="sq07_41" value="7. «async» Log ABSENCE Notification (SENT_MOCK / QUEUED)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#5B21B6;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="668" y="599" width="354" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq07_35" value="4. 409 Conflict (Session already closed)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#374151;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="418" y="343" width="274" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq07_11" value="SQ-07: Close Session &amp; Mark Absences (FR-ATT-06, AC-05)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=17;fontStyle=1;fontColor=#111827;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="40" y="14" width="1150" height="32" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq07_12" value="" style="endArrow=none;dashed=1;dashPattern=6 6;html=1;strokeColor=#6B7280;strokeWidth=1.3;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="120" y="119" as="sourcePoint"/>
+                        <mxPoint x="120" y="831" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq07_13" value="" style="endArrow=none;dashed=1;dashPattern=6 6;html=1;strokeColor=#6B7280;strokeWidth=1.3;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="410" y="119" as="sourcePoint"/>
+                        <mxPoint x="410" y="831" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq07_14" value="" style="endArrow=none;dashed=1;dashPattern=6 6;html=1;strokeColor=#6B7280;strokeWidth=1.3;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="119" as="sourcePoint"/>
+                        <mxPoint x="700" y="831" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq07_15" value="" style="endArrow=none;dashed=1;dashPattern=6 6;html=1;strokeColor=#6B7280;strokeWidth=1.3;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="990" y="119" as="sourcePoint"/>
+                        <mxPoint x="990" y="831" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq07_16" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#16A34A;strokeWidth=1.6;" parent="1" vertex="1">
+                    <mxGeometry x="615" y="585" width="460" height="102" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq07_17" value="loop" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#16A34A;strokeWidth=1.4;fontSize=11;fontStyle=1;fontColor=#15803D;fontFamily=Segoe UI;align=center;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="615" y="585" width="52" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq07_18" value="[For each absent student (async, skipping opted-out parents)]" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;fontSize=11;fontStyle=1;fontColor=#15803D;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="673" y="586" width="390" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq07_19" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2563EB;strokeWidth=1.6;" parent="1" vertex="1">
+                    <mxGeometry x="325" y="329" width="750" height="444" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq07_20" value="alt" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=1.4;fontSize=11;fontStyle=1;fontColor=#1D4ED8;fontFamily=Segoe UI;align=center;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="325" y="329" width="52" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq07_21" value="[Session already CLOSED or CANCELLED]" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;fontSize=11;fontStyle=1;fontColor=#1D4ED8;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="383" y="330" width="680" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq07_22" value="" style="endArrow=none;dashed=1;dashPattern=6 4;html=1;strokeColor=#2563EB;strokeWidth=1.3;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="325" y="431" as="sourcePoint"/>
+                        <mxPoint x="1075" y="431" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq07_23" value="[Session open]" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;fontSize=11;fontStyle=1;fontColor=#1D4ED8;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="337" y="434" width="720" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq07_24" value="Secretary / Manager" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#B45309;strokeWidth=1.6;fontSize=12;fontStyle=1;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="32" y="65" width="176" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq07_25" value="AttendanceSheetsPage" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#1D4ED8;strokeWidth=1.6;fontSize=12;fontStyle=1;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="322" y="65" width="176" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq07_26" value="AttendanceService" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.6;fontSize=12;fontStyle=1;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="612" y="65" width="176" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq07_27" value="Database" style="shape=cylinder3;boundedLbl=1;size=8;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#15803D;strokeWidth=1.6;fontSize=12;fontStyle=1;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="902" y="65" width="176" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq07_28" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="120" y="163" as="sourcePoint"/>
+                        <mxPoint x="410" y="163" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq07_29" value="1. Click Close Session &amp; Mark Absences" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="128" y="139" width="274" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq07_30" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="410" y="215" as="sourcePoint"/>
+                        <mxPoint x="700" y="215" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq07_31" value="2. POST /api/attendance/sessions/:id/close" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="418" y="191" width="274" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq07_32" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="267" as="sourcePoint"/>
+                        <mxPoint x="990" y="267" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq07_33" value="3. Load Session, active Enrollments &amp; Attendances" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="689" y="243" width="312" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq07_34" value="" style="endArrow=open;endSize=9;dashed=1;dashPattern=5 4;html=1;strokeColor=#4B5563;strokeWidth=1.4;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="367" as="sourcePoint"/>
+                        <mxPoint x="410" y="367" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq07_36" value="" style="endArrow=block;endFill=1;endSize=8;html=1;strokeColor=#1F2937;strokeWidth=1.4;rounded=0;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="465" as="sourcePoint"/>
+                        <mxPoint x="700" y="491" as="targetPoint"/>
+                        <Array as="points">
+                            <mxPoint x="742" y="465"/>
+                            <mxPoint x="742" y="491"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq07_37" value="5. Identify enrolled students with no attendance" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;" parent="1" vertex="1">
+                    <mxGeometry x="748" y="461" width="260" height="36" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq07_38" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="523" as="sourcePoint"/>
+                        <mxPoint x="990" y="523" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq07_39" value="6. Mark absentees ABSENT, set Session CLOSED &amp; write AuditLog" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="653" y="499" width="384" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq07_40" value="" style="endArrow=open;endSize=10;html=1;strokeColor=#7C3AED;strokeWidth=1.6;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="623" as="sourcePoint"/>
+                        <mxPoint x="990" y="623" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq07_42" value="" style="endArrow=open;endSize=9;dashed=1;dashPattern=5 4;html=1;strokeColor=#4B5563;strokeWidth=1.4;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="709" as="sourcePoint"/>
+                        <mxPoint x="410" y="709" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq07_43" value="8. 200 OK (closed session &amp; present/late/absent summary)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#374151;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="378" y="685" width="354" height="22" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+    <diagram id="sq08" name="SQ-08 Cash Closing &amp; Void">
+        <mxGraphModel dx="693" dy="433" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1230" pageHeight="1203" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="sq08_50" value="12. 409 PAYMENT_IN_CLOSED_DRAWER (Void blocked)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#374151;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="405" y="867" width="300" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_11" value="SQ-08: Daily Cash Closing &amp; Receipt Void Guard (FR-PAY-07, FR-PAY-08)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=17;fontStyle=1;fontColor=#111827;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="40" y="14" width="1150" height="32" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_12" value="" style="endArrow=none;dashed=1;dashPattern=6 6;html=1;strokeColor=#6B7280;strokeWidth=1.3;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="120" y="119" as="sourcePoint"/>
+                        <mxPoint x="120" y="1163" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq08_13" value="" style="endArrow=none;dashed=1;dashPattern=6 6;html=1;strokeColor=#6B7280;strokeWidth=1.3;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="410" y="119" as="sourcePoint"/>
+                        <mxPoint x="410" y="1163" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq08_14" value="" style="endArrow=none;dashed=1;dashPattern=6 6;html=1;strokeColor=#6B7280;strokeWidth=1.3;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="119" as="sourcePoint"/>
+                        <mxPoint x="700" y="1163" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq08_15" value="" style="endArrow=none;dashed=1;dashPattern=6 6;html=1;strokeColor=#6B7280;strokeWidth=1.3;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="990" y="119" as="sourcePoint"/>
+                        <mxPoint x="990" y="1163" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq08_16" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2563EB;strokeWidth=1.6;" parent="1" vertex="1">
+                    <mxGeometry x="325" y="853" width="750" height="252" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_17" value="alt" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=1.4;fontSize=11;fontStyle=1;fontColor=#1D4ED8;fontFamily=Segoe UI;align=center;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="325" y="853" width="52" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_18" value="[Payment belongs to a locked CashClosing]" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;fontSize=11;fontStyle=1;fontColor=#1D4ED8;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="383" y="854" width="680" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_19" value="" style="endArrow=none;dashed=1;dashPattern=6 4;html=1;strokeColor=#2563EB;strokeWidth=1.3;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="325" y="955" as="sourcePoint"/>
+                        <mxPoint x="1075" y="955" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq08_20" value="[Unlocked COMPLETED payment]" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;fontSize=11;fontStyle=1;fontColor=#1D4ED8;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="337" y="958" width="720" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_21" value="Secretary / Manager" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#B45309;strokeWidth=1.6;fontSize=12;fontStyle=1;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="32" y="65" width="176" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_22" value="Finance Pages" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#1D4ED8;strokeWidth=1.6;fontSize=12;fontStyle=1;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="322" y="65" width="176" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_23" value="Closings &amp; Payments Services" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.6;fontSize=12;fontStyle=1;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="612" y="65" width="176" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_24" value="Database" style="shape=cylinder3;boundedLbl=1;size=8;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#15803D;strokeWidth=1.6;fontSize=12;fontStyle=1;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=6;spacingRight=6;" parent="1" vertex="1">
+                    <mxGeometry x="902" y="65" width="176" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_25" value="Phase 1 — Preview &amp; Confirm Daily Cash Closing" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;strokeWidth=1.2;fontSize=12;fontStyle=1;fontColor=#1F2937;fontFamily=Segoe UI;align=center;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="60" y="175" width="1110" height="26" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_26" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="120" y="217" as="sourcePoint"/>
+                        <mxPoint x="410" y="217" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq08_27" value="1. Open Daily Closing for branch &amp; date" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="128" y="193" width="274" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_28" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="410" y="269" as="sourcePoint"/>
+                        <mxPoint x="700" y="269" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq08_29" value="2. GET /api/closings/preview" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="418" y="245" width="274" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_30" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="321" as="sourcePoint"/>
+                        <mxPoint x="990" y="321" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq08_31" value="3. Sum unlocked COMPLETED payments (Cash + Digital)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="683" y="297" width="324" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_32" value="" style="endArrow=open;endSize=9;dashed=1;dashPattern=5 4;html=1;strokeColor=#4B5563;strokeWidth=1.4;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="373" as="sourcePoint"/>
+                        <mxPoint x="410" y="373" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq08_33" value="4. 200 OK (cash, digital &amp; total breakdown)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#374151;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="417" y="349" width="276" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_34" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="120" y="425" as="sourcePoint"/>
+                        <mxPoint x="410" y="425" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq08_35" value="5. Confirm &amp; lock daily closing" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="128" y="401" width="274" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_36" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="410" y="477" as="sourcePoint"/>
+                        <mxPoint x="700" y="477" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq08_37" value="6. POST /api/closings" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="418" y="453" width="274" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_38" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="529" as="sourcePoint"/>
+                        <mxPoint x="990" y="529" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq08_39" value="7. Save locked CashClosing, link Payments &amp; write AuditLog" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="662" y="505" width="366" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_40" value="" style="endArrow=open;endSize=9;dashed=1;dashPattern=5 4;html=1;strokeColor=#4B5563;strokeWidth=1.4;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="581" as="sourcePoint"/>
+                        <mxPoint x="410" y="581" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq08_41" value="8. 201 Created (locked closing)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#374151;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="418" y="557" width="274" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_42" value="Phase 2 — Closed-Drawer Receipt Void Guard" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;strokeWidth=1.2;fontSize=12;fontStyle=1;fontColor=#1F2937;fontFamily=Segoe UI;align=center;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="60" y="645" width="1110" height="26" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_43" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="120" y="687" as="sourcePoint"/>
+                        <mxPoint x="410" y="687" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq08_44" value="9. Manager requests void on a receipt with reason" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="109" y="663" width="312" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_45" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="410" y="739" as="sourcePoint"/>
+                        <mxPoint x="700" y="739" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq08_46" value="10. POST /api/payments/:id/void" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="418" y="715" width="274" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_47" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="791" as="sourcePoint"/>
+                        <mxPoint x="990" y="791" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq08_48" value="11. Load payment &amp; check cashClosingId" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="708" y="767" width="274" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_49" value="" style="endArrow=open;endSize=9;dashed=1;dashPattern=5 4;html=1;strokeColor=#4B5563;strokeWidth=1.4;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="891" as="sourcePoint"/>
+                        <mxPoint x="410" y="891" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq08_51" value="" style="endArrow=block;endFill=1;endSize=9;html=1;strokeColor=#1F2937;strokeWidth=1.5;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="989" as="sourcePoint"/>
+                        <mxPoint x="990" y="989" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq08_52" value="13. Set status = VOIDED (never deleted) &amp; write AuditLog" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#111827;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="668" y="965" width="354" height="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="sq08_53" value="" style="endArrow=open;endSize=9;dashed=1;dashPattern=5 4;html=1;strokeColor=#4B5563;strokeWidth=1.4;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="700" y="1041" as="sourcePoint"/>
+                        <mxPoint x="410" y="1041" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sq08_54" value="14. 200 OK (voided receipt)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=bottom;fontSize=11;fontColor=#374151;fontFamily=Segoe UI;spacingLeft=4;spacingRight=4;spacingBottom=2;" parent="1" vertex="1">
+                    <mxGeometry x="418" y="1017" width="274" height="22" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

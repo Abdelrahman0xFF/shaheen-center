@@ -1,0 +1,157 @@
+<mxfile host="65bd71144e">
+    <diagram id="shaheen-uc-overview" name="Use Case Overview (MVP)">
+        <mxGraphModel dx="693" dy="433" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1120" pageHeight="1120" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="title" value="Shaheen Center Management System (MVP) — UML 2.5 Use Case Diagram" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=19;fontStyle=1;fontColor=#111827;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="140" y="10" width="840" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="sys_box" value="Shaheen Center Management System (Active MVP)" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=center;fontSize=15;fontStyle=1;fillColor=#FAFAFA;strokeColor=#374151;strokeWidth=2;spacingTop=8;fontColor=#111827;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="280" y="50" width="760" height="1020" as="geometry"/>
+                </mxCell>
+                <mxCell id="act_user" value="Authenticated User&#10;(All Roles)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.5;fontSize=12;fontStyle=1;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="100" y="85" width="35" height="65" as="geometry"/>
+                </mxCell>
+                <mxCell id="act_student" value="Student" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.5;fontSize=12;fontStyle=1;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="100" y="195" width="35" height="65" as="geometry"/>
+                </mxCell>
+                <mxCell id="act_instructor" value="Instructor" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.5;fontSize=12;fontStyle=1;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="100" y="305" width="35" height="65" as="geometry"/>
+                </mxCell>
+                <mxCell id="act_secretary" value="Secretary" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.5;fontSize=12;fontStyle=1;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="100" y="485" width="35" height="65" as="geometry"/>
+                </mxCell>
+                <mxCell id="act_manager" value="Branch Manager" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.5;fontSize=12;fontStyle=1;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="100" y="730" width="35" height="65" as="geometry"/>
+                </mxCell>
+                <mxCell id="act_admin" value="Admin" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.5;fontSize=12;fontStyle=1;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="100" y="930" width="35" height="65" as="geometry"/>
+                </mxCell>
+                <mxCell id="gen_mgr_sec" value="" style="endArrow=block;endFill=0;endSize=12;html=1;strokeColor=#2563EB;strokeWidth=1.5;" parent="1" source="act_manager" target="act_secretary" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="gen_adm_mgr" value="" style="endArrow=block;endFill=0;endSize=12;html=1;strokeColor=#2563EB;strokeWidth=1.5;" parent="1" source="act_admin" target="act_manager" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="uc_auth" value="UC-01 Authenticate &amp;&#10;Manage Session" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.5;fontSize=12;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="330" y="90" width="240" height="58" as="geometry"/>
+                </mxCell>
+                <mxCell id="uc_portal" value="UC-02 View Own Account&#10;Info (/my)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.5;fontSize=12;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="330" y="200" width="240" height="58" as="geometry"/>
+                </mxCell>
+                <mxCell id="uc_sched" value="UC-03 View Schedule &amp;&#10;Attendance Sheets" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.5;fontSize=12;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="330" y="310" width="240" height="58" as="geometry"/>
+                </mxCell>
+                <mxCell id="uc_stu" value="UC-04 Manage Students&#10;&amp; Printable QR Cards" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.5;fontSize=12;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="330" y="390" width="240" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="uc_enr" value="UC-05 Manage Group&#10;Enrollments &amp; Transfers" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.5;fontSize=12;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="330" y="460" width="240" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="uc_att" value="UC-06 Scan QR, Manual Mark&#10;&amp; Close Session Attendance" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.5;fontSize=12;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="330" y="530" width="240" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="uc_sess_chg" value="UC-07 Cancel / Reschedule&#10;Sessions" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.5;fontSize=12;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="330" y="600" width="240" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="uc_pay" value="UC-08 Collect In-Center Payments&#10;&amp; Daily Cash Closing" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.5;fontSize=12;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="330" y="670" width="240" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="uc_acad" value="UC-09 Manage Rooms,&#10;Courses, Groups &amp; Sessions" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.5;fontSize=12;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="330" y="745" width="240" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="uc_mgr_fin" value="UC-10 Void Payments &amp;&#10;View KPI Dashboard" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.5;fontSize=12;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="330" y="815" width="240" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="uc_soft_del" value="UC-11 Soft-Delete&#10;Students" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.5;fontSize=12;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="330" y="885" width="240" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="uc_adm_org" value="UC-12 Manage Branches,&#10;Staff, Terms &amp; Holidays" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.5;fontSize=12;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="330" y="955" width="240" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="uc_adm_priv" value="UC-13 National ID Search,&#10;Capacity Override &amp; Audit Logs" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F2937;strokeWidth=1.5;fontSize=12;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="330" y="1015" width="240" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="uc_lock" value="Lock Account Temporarily&#10;(5 Failed Attempts)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#B45309;strokeWidth=1.5;fontSize=11;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="750" y="90" width="245" height="58" as="geometry"/>
+                </mxCell>
+                <mxCell id="uc_sub" value="Verify Subscription&#10;Status (Paid / Due)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#374151;strokeWidth=1.5;fontSize=11;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="750" y="490" width="245" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="uc_ntf" value="Log Notification Record&#10;(DB: SENT_MOCK / QUEUED)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#374151;strokeWidth=1.5;fontSize=11;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="750" y="600" width="245" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="uc_audit" value="Write Immutable&#10;Audit Log" style="ellipse;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#374151;strokeWidth=1.5;fontSize=11;fontFamily=Segoe UI;" parent="1" vertex="1">
+                    <mxGeometry x="750" y="885" width="245" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_user_auth" style="endArrow=none;html=1;strokeColor=#374151;strokeWidth=1.4;" parent="1" source="act_user" target="uc_auth" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_stu_portal" style="endArrow=none;html=1;strokeColor=#374151;strokeWidth=1.4;" parent="1" source="act_student" target="uc_portal" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_ins_sched" style="endArrow=none;html=1;strokeColor=#374151;strokeWidth=1.4;" parent="1" source="act_instructor" target="uc_sched" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_sec_sched" style="endArrow=none;html=1;strokeColor=#374151;strokeWidth=1.4;" parent="1" source="act_secretary" target="uc_sched" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_sec_stu" style="endArrow=none;html=1;strokeColor=#374151;strokeWidth=1.4;" parent="1" source="act_secretary" target="uc_stu" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_sec_enr" style="endArrow=none;html=1;strokeColor=#374151;strokeWidth=1.4;" parent="1" source="act_secretary" target="uc_enr" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_sec_att" style="endArrow=none;html=1;strokeColor=#374151;strokeWidth=1.4;" parent="1" source="act_secretary" target="uc_att" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_sec_sess" style="endArrow=none;html=1;strokeColor=#374151;strokeWidth=1.4;" parent="1" source="act_secretary" target="uc_sess_chg" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_sec_pay" style="endArrow=none;html=1;strokeColor=#374151;strokeWidth=1.4;" parent="1" source="act_secretary" target="uc_pay" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_mgr_acad" style="endArrow=none;html=1;strokeColor=#374151;strokeWidth=1.4;" parent="1" source="act_manager" target="uc_acad" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_mgr_fin" style="endArrow=none;html=1;strokeColor=#374151;strokeWidth=1.4;" parent="1" source="act_manager" target="uc_mgr_fin" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_mgr_del" style="endArrow=none;html=1;strokeColor=#374151;strokeWidth=1.4;" parent="1" source="act_manager" target="uc_soft_del" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_adm_org" style="endArrow=none;html=1;strokeColor=#374151;strokeWidth=1.4;" parent="1" source="act_admin" target="uc_adm_org" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_adm_priv" style="endArrow=none;html=1;strokeColor=#374151;strokeWidth=1.4;" parent="1" source="act_admin" target="uc_adm_priv" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="ext_lock" value="«extend»" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#B45309;strokeWidth=1.3;fontSize=11;fontColor=#92400E;fontFamily=Segoe UI;labelBackgroundColor=#FFFFFF;" parent="1" source="uc_lock" target="uc_auth" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="inc_att_sub" value="«include»" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#4B5563;strokeWidth=1.3;fontSize=11;fontFamily=Segoe UI;labelBackgroundColor=#FFFFFF;" parent="1" source="uc_att" target="uc_sub" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="inc_att_ntf" value="«include»" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#4B5563;strokeWidth=1.3;fontSize=11;fontFamily=Segoe UI;labelBackgroundColor=#FFFFFF;" parent="1" source="uc_att" target="uc_ntf" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="inc_sess_ntf" value="«include»" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#4B5563;strokeWidth=1.3;fontSize=11;fontFamily=Segoe UI;labelBackgroundColor=#FFFFFF;" parent="1" source="uc_sess_chg" target="uc_ntf" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="inc_pay_ntf" value="«include»" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#4B5563;strokeWidth=1.3;fontSize=11;fontFamily=Segoe UI;labelBackgroundColor=#FFFFFF;" parent="1" source="uc_pay" target="uc_ntf" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="inc_fin_aud" value="«include»" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#4B5563;strokeWidth=1.3;fontSize=11;fontFamily=Segoe UI;labelBackgroundColor=#FFFFFF;" parent="1" source="uc_mgr_fin" target="uc_audit" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="inc_del_aud" value="«include»" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#4B5563;strokeWidth=1.3;fontSize=11;fontFamily=Segoe UI;labelBackgroundColor=#FFFFFF;" parent="1" source="uc_soft_del" target="uc_audit" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="inc_adm_aud" value="«include»" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#4B5563;strokeWidth=1.3;fontSize=11;fontFamily=Segoe UI;labelBackgroundColor=#FFFFFF;" parent="1" source="uc_adm_priv" target="uc_audit" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>
